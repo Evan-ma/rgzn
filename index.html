@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>人工智能学院 · 内部工具导航</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card-bg: #fff;
+      --text: #1a1d26;
+      --text-secondary: #5f6b7a;
+      --accent: #2563eb;
+      --border: #e8ecf2;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 4px 16px rgba(0, 0, 0, .06);
+      --shadow-hover: 0 4px 8px rgba(0, 0, 0, .06), 0 12px 32px rgba(37, 99, 235, .12);
+      --radius: 16px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 20px 48px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ---------- 顶部 ---------- */
+    header {
+      width: 100%;
+      max-width: 960px;
+      padding: 48px 0 32px;
+      text-align: center
+    }
+
+    .college-tag {
+      display: none;
+      /* display:inline-block; */
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      color: var(--accent);
+      background: rgba(37, 99, 235, .08);
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(22px, 4vw, 30px);
+      font-weight: 700;
+      letter-spacing: -.01em;
+      line-height: 1.3
+    }
+
+    /* ---------- 滚动公告条 ---------- */
+    .notice-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 100%;
+      margin-top: 16px;
+      padding: 8px 16px 8px 10px;
+      background: rgba(37, 99, 235, .06);
+      border-radius: 999px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      text-align: left;
+    }
+
+    .notice-bar[hidden] {
+      display: none
+    }
+
+    .notice-badge {
+      flex: none;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      color: #fff;
+      background: var(--accent);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .notice-viewport {
+      position: relative;
+      height: 22px;
+      overflow: hidden;
+      flex: 1;
+      min-width: 0
+    }
+
+    .notice-list {
+      list-style: none;
+      transition: transform .5s cubic-bezier(.4, 0, .2, 1)
+    }
+
+    .notice-list li {
+      height: 22px;
+      line-height: 22px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ---------- 分区 ---------- */
+    main {
+      width: 100%;
+      max-width: 960px
+    }
+
+    .section+.section {
+      margin-top: 30px
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 4px 14px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -.01em;
+    }
+
+    .section-title::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex: none;
+      transform: translateY(-2px);
+    }
+
+    .section-title.muted::before {
+      background: #c3cbd8
+    }
+
+    .section-title.muted {
+      color: #3d4756
+    }
+
+    .section-desc {
+      font-size: 12.5px;
+      font-weight: 400;
+      color: var(--text-secondary)
+    }
+
+    /* ---------- 折叠按钮（放大，适配触控） ---------- */
+    .toggle {
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: #fff;
+      border: 1px solid var(--border);
+      padding: 10px 20px;
+      min-height: 44px;
+      min-width: 104px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex: none;
+      -webkit-tap-highlight-color: transparent;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .03);
+      transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
+    }
+
+    .toggle:hover {
+      background: #fff;
+      color: var(--accent);
+      border-color: rgba(37, 99, 235, .3);
+      box-shadow: var(--shadow)
+    }
+
+    .toggle:active {
+      transform: translateY(1px)
+    }
+
+    .toggle .chev {
+      display: inline-block;
+      font-size: 13px;
+      line-height: 1;
+      transition: transform .2s ease
+    }
+
+    .section.collapsed .tool-grid {
+      display: none
+    }
+
+    .section.collapsed .toggle .chev {
+      transform: rotate(-90deg)
+    }
+
+    /* ---------- 卡片 ---------- */
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px
+    }
+
+    .tool-card {
+      display: flex;
+      flex-direction: column;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px 24px 22px;
+      text-decoration: none;
+      color: inherit;
+      box-shadow: var(--shadow);
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+
+    .tool-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-hover);
+      border-color: rgba(37, 99, 235, .25)
+    }
+
+    .tool-card:active {
+      transform: translateY(-1px)
+    }
+
+    .tool-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      margin-bottom: 16px;
+      background: rgba(37, 99, 235, .08);
+    }
+
+    .tool-name {
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -.01em;
+      margin-bottom: 6px
+    }
+
+    .tool-desc {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      flex: 1
+    }
+
+    .tool-arrow {
+      margin-top: 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tool-arrow::after {
+      content: "→";
+      transition: transform .18s ease
+    }
+
+    .tool-card:hover .tool-arrow::after {
+      transform: translateX(3px)
+    }
+
+    /* ---------- 紧凑卡片（低频工具） ---------- */
+    .grid-compact {
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px
+    }
+
+    .tool-card.compact {
+      flex-direction: row;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px
+    }
+
+    .tool-card.compact .tool-icon {
+      width: 36px;
+      height: 36px;
+      font-size: 18px;
+      border-radius: 10px;
+      margin: 0;
+      flex: none;
+      background: rgba(95, 107, 122, .09);
+    }
+
+    .tool-card.compact .tool-body {
+      flex: 1;
+      min-width: 0
+    }
+
+    .tool-card.compact .tool-name {
+      font-size: 14.5px;
+      margin-bottom: 2px
+    }
+
+    .tool-card.compact .tool-desc {
+      font-size: 12.5px;
+      line-height: 1.45
+    }
+
+    .tool-card.compact .tool-arrow {
+      margin: 0;
+      font-size: 14px;
+      color: #c3cbd8
+    }
+
+    .tool-card.compact .tool-arrow::after {
+      content: "↗"
+    }
+
+    .tool-card.compact:hover .tool-arrow {
+      color: var(--accent)
+    }
+
+    .tool-card.compact:hover .tool-arrow::after {
+      transform: translate(1px, -1px)
+    }
+
+    footer {
+      margin-top: 44px;
+      font-size: 12.5px;
+      color: #a0aab8;
+      text-align: center;
+      line-height: 1.6
+    }
+
+    /* 尊重系统「减少动态效果」设置 */
+    @media (prefers-reduced-motion: reduce) {
+      .notice-list {
+        transition: none
+      }
+
+      .tool-card,
+      .tool-arrow::after,
+      .toggle .chev {
+        transition: none
+      }
+    }
+
+    @media (max-width:560px) {
+      header {
+        padding: 36px 0 24px
+      }
+
+      .notice-bar {
+        display: flex;
+        width: 100%;
+        box-sizing: border-box
+      }
+
+      .tool-grid {
+        gap: 14px
+      }
+
+      .tool-card {
+        padding: 22px 20px 18px
+      }
+
+      .section-desc {
+        display: none
+      }
+
+      .section-head {
+        flex-wrap: wrap;
+        gap: 10px
+      }
+
+      .toggle {
+        width: 100%;
+        min-height: 48px;
+        font-size: 15px;
+        border-radius: 14px
+      }
+
+      .toggle .chev {
+        font-size: 14px
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <span class="college-tag">人工智能学院</span>
+    <h1>人工智能学院 · 内部工具导航</h1>
+    <div class="notice-bar" id="noticeBar" hidden>
+      <span class="notice-badge">更新</span>
+      <div class="notice-viewport">
+        <ul class="notice-list" id="noticeList"></ul>
+      </div>
+    </div>
+  </header>
+
+  <main id="app"></main>
+
+  <footer>人工智能学院 · 内部使用</footer>
+
+  <script>
+    /**
+     * ============================================
+     *  近期更新 —— 想换内容只改这个数组
+     * ============================================
+     *  纯文本，一行一条。建议每条不超过 20 字（手机端更易读）。
+     *  可自行带上日期，例如 "12-01 新增发票转 Word 工具"
+     *  第一条建议是最新内容；数组为空时整个公告条会自动隐藏。
+     */
+    const NOTICES = [
+      "新增「文档处理工具集」：Excel / Word / PDF 与发票打印",
+      "值班表已自动隐藏过期日期"
+    ];
+    /**
+     * ============================================
+     *  工具配置区 —— 以后加工具只改这里
+     * ============================================
+     */
+    const GROUPS = [
+      {
+        id: "daily",
+        title: "常用工具",
+        desc: "日常教学与管理",
+        items: [
+          {
+            name: "课表查询工具", desc: "学院全系总课表查询，覆盖周一至周五 4 节次，支持左右滑动查看。",
+            url: "https://evan-ma.github.io/my-tool-data/kbcx.html", icon: "📅"
+          },
+          {
+            name: "值班表查看", desc: "按日期查看值班人员与联系电话，自动隐藏已过日期，支持搜索与一键拨号。",
+            url: "https://evan-ma.github.io/my-tool-data/zbcx.html", icon: "📋"
+          },
+          {
+            name: "宿舍查询工具", desc: "按楼号、楼层快速查找学院宿舍，并支持搜索与辅导员筛选。",
+            url: "https://evan-ma.github.io/my-tool-data/sscx.html", icon: "🏢"
+          },
+          {
+            name: "成绩分析工具", desc: "成绩统计与评语生成，自动计算平均分、标准差、合格率并给出评价。",
+            url: "https://evan-ma.github.io/my-tool-data/CJFXZS.html", icon: "📊"
+          },
+          {
+            name: "工资计算器", desc: "正算工资 · 反推考勤，支持正常模式与假期模式参数调整。",
+            url: "https://evan-ma.github.io/my-tool-data/gzjs.html", icon: "💰"
+          },
+          {
+            name: "教师上网账号", desc: "快速查询教师上网卡号与密码，支持一键复制与已读标记。",
+            url: "https://evan-ma.github.io/my-tool-data/swzh-120.html", icon: "📶"
+          }
+        ]
+      },
+      {
+        id: "office",
+        title: "文档处理工具集",
+        desc: "Excel / Word / PDF 与打印相关",
+        collapsible: true,
+        defaultOpen: true,
+        compact: true,
+        items: [
+          { name: "Excel 工具集", desc: "匹配合并、去重、分组对照、清洗", url: "https://evan-ma.github.io/my-tool-data/Excelgjj.html", icon: "📗" },
+          { name: "Word 工具集", desc: "文档拆分 合并(敬请期待....)", url: "#", icon: "📘" },
+          { name: "发票转 Word 智能打印", desc: "发票识别并生成排版好的 Word 打印稿", url: "https://evan-ma.github.io/my-tool-data/fp2word.html", icon: "🧾" },
+          { name: "PDF 工具集", desc: "点击跳转信创PDF工具", url: "https://www.xcpdf.com/download/pdf-toolbox", icon: "📕" }
+        ]
+      }
+    ];
+
+    /* ---------------- 公告条：垂直轮播（无需改动） ---------------- */
+    (function initNotice() {
+      const bar = document.getElementById("noticeBar");
+      const list = document.getElementById("noticeList");
+      if (!bar || !list || NOTICES.length === 0) return;
+
+      bar.hidden = false;
+      const ITEM_H = 22;            // 与 CSS 中 .notice-viewport 高度一致
+      const INTERVAL = 2500;        // 每条停留时长（毫秒）
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // 只有一条：直接静态显示，不轮播
+      if (NOTICES.length === 1 || reduceMotion) {
+        list.innerHTML = NOTICES.map(t => `<li>${t}</li>`).join("");
+        return;
+      }
+
+      // 末尾复制第一条，实现无缝循环
+      list.innerHTML = [...NOTICES, NOTICES[0]]
+        .map(t => `<li>${t}</li>`).join("");
+
+      let index = 0;
+      let timer = null;
+
+      function next() {
+        index++;
+        list.style.transform = `translateY(-${index * ITEM_H}px)`;
+
+        // 滚到克隆的那一条后，无动画跳回第一条
+        if (index === NOTICES.length) {
+          setTimeout(() => {
+            list.style.transition = "none";
+            list.style.transform = "translateY(0)";
+            void list.offsetHeight;     // 强制回流，确保跳变生效
+            list.style.transition = "";
+            index = 0;
+          }, 520);                      // 与 CSS 过渡时长一致
+        }
+      }
+
+      function start() {
+        if (timer) return;
+        timer = setInterval(next, INTERVAL);
+      }
+      function stop() {
+        clearInterval(timer);
+        timer = null;
+      }
+
+      start();
+      // 鼠标悬停 / 触摸时暂停，方便阅读
+      bar.addEventListener("mouseenter", stop);
+      bar.addEventListener("mouseleave", start);
+      bar.addEventListener("touchstart", stop, { passive: true });
+      bar.addEventListener("touchend", start, { passive: true });
+    })();
+
+    /* ---------------- 工具卡片：渲染与折叠 ---------------- */
+    const STORE_KEY = "tool-nav:open";
+    const app = document.getElementById("app");
+
+    let openState = (() => {
+      try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }
+      catch { return {}; }
+    })();
+
+    function isOpen(group) {
+      if (!group.collapsible) return true;
+      if (group.id in openState) return openState[group.id];
+      return !!group.defaultOpen;
+    }
+
+    function cardHTML(tool, compact) {
+      const icon = tool.icon || "🧰";
+      if (compact) {
+        return `<a class="tool-card compact" href="${tool.url}" target="_blank" rel="noopener">
+          <div class="tool-icon">${icon}</div>
+          <div class="tool-body">
+            <div class="tool-name">${tool.name}</div>
+            <div class="tool-desc">${tool.desc}</div>
+          </div>
+          <div class="tool-arrow"></div>
+        </a>`;
+      }
+      return `<a class="tool-card" href="${tool.url}" target="_blank" rel="noopener">
+        <div class="tool-icon">${icon}</div>
+        <div class="tool-name">${tool.name}</div>
+        <div class="tool-desc">${tool.desc}</div>
+        <div class="tool-arrow">打开工具</div>
+      </a>`;
+    }
+
+    function render() {
+      app.innerHTML = GROUPS.map(g => {
+        const collapsed = g.collapsible && !isOpen(g);
+        return `<section class="section${collapsed ? " collapsed" : ""}" data-id="${g.id}">
+          <div class="section-head">
+            <div class="section-title${g.collapsible ? " muted" : ""}">
+              ${g.title}<span class="section-desc">${g.desc}</span>
+            </div>
+            ${g.collapsible ? `<button class="toggle" type="button" data-toggle="${g.id}">
+              <span class="chev">⌄</span>${collapsed ? "展开" : "收起"}
+            </button>` : ""}
+          </div>
+          <div class="tool-grid${g.compact ? " grid-compact" : ""}">
+            ${g.items.map(t => cardHTML(t, g.compact)).join("")}
+          </div>
+        </section>`;
+      }).join("");
+    }
+
+    app.addEventListener("click", e => {
+      const btn = e.target.closest("[data-toggle]");
+      if (!btn) return;
+      const group = GROUPS.find(g => g.id === btn.dataset.toggle);
+      if (!group) return;
+      openState[group.id] = !isOpen(group);
+      localStorage.setItem(STORE_KEY, JSON.stringify(openState));
+      render();
+    });
+
+    render();
+  </script>
+
+</body>
+
+</html>

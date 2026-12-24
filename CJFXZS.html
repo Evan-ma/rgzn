@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon"
+        href="data:image/svg+xml;charset=utf-8,%3Csvg%20t%3D%221736125517218%22%20class%3D%22icon%22%20viewBox%3D%220%200%201024%201024%22%20version%3D%221.1%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20p-id%3D%224379%22%20width%3D%22200%22%20height%3D%22200%22%3E%3Cpath%20d%3D%22M888.0128%201010.2784H135.8848c-36.0448%200-63.7952-27.648-63.7952-63.7952V141.5168c0-36.0448%2027.648-63.7952%2063.7952-63.7952h752.2304c36.0448%200%2063.7952%2027.648%2063.7952%2063.7952v804.9664c0%2035.84-27.8528%2063.7952-63.8976%2063.7952z%22%20fill%3D%22%2375B9CA%22%20p-id%3D%224380%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M198.9632%20117.248h625.9712c16.384%200%2029.7984%2013.4144%2029.7984%2029.7984v793.2928c0%2016.384-13.4144%2029.7984-29.7984%2029.7984H198.9632c-16.384%200-29.7984-13.4144-29.7984-29.7984V147.0464c0-16.384%2013.4144-29.7984%2029.7984-29.7984z%22%20fill%3D%22%23FFFFFF%22%20p-id%3D%224381%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M718.7456%20138.6496H305.152V74.8544c0-22.1184%2016.5888-41.6768%2038.8096-41.6768h333.0048c22.1184%200%2038.8096%2019.456%2038.8096%2041.6768v63.7952h2.9696z%22%20fill%3D%22%23F5BA2B%22%20p-id%3D%224382%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M618.9056%20108.1344H404.992V27.648c0-8.3968%205.5296-13.9264%2013.9264-13.9264h185.9584c8.3968%200%2013.9264%205.5296%2013.9264%2013.9264v80.4864h0.1024z%22%20fill%3D%22%23F5BA2B%22%20p-id%3D%224383%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M361.472%20596.3776c0%2022.528-20.0704%2042.3936-42.3936%2042.3936-22.528%200-42.3936-20.0704-42.3936-42.3936%200-22.528%2020.0704-42.3936%2042.3936-42.3936%2022.3232%200%2042.3936%2019.8656%2042.3936%2042.3936z%20m357.0688%2025.8048h-267.264c-14.848%200-30.0032-9.9328-30.0032-24.064v-1.9456c0-13.9264%2012.3904-24.064%2030.0032-24.064h267.3664c14.848%200%2030.0032%209.9328%2030.0032%2024.064v1.9456c-0.1024%2012.1856-12.4928%2024.2688-30.1056%2024.064zM361.472%20742.0928c0%2022.528-20.0704%2042.3936-42.3936%2042.3936-22.528%200-42.3936-17.6128-42.3936-42.3936%200-22.528%2020.0704-42.3936%2042.3936-42.3936%2022.528%200%2042.3936%2022.3232%2042.3936%2044.8512v-2.4576z%20m357.0688%2026.2144h-267.264c-14.848%200-30.0032-9.9328-30.0032-24.064v-1.9456c0-13.9264%2012.3904-24.064%2030.0032-24.064h267.3664c14.848%200%2030.0032%209.9328%2030.0032%2024.064v1.9456c0%2013.9264-12.3904%2023.6544-30.0032%2023.6544v0.4096zM361.472%20884.224c0%2022.528-20.0704%2042.3936-42.3936%2042.3936-22.528%200-42.3936-20.0704-42.3936-42.3936%200-22.528%2020.0704-42.3936%2042.3936-42.3936%2022.3232%200%2042.3936%2019.8656%2042.3936%2042.3936z%20m357.0688%2025.8048h-267.264c-14.848%200-30.0032-9.9328-30.0032-24.064v-1.9456c0-13.9264%2012.3904-24.064%2030.0032-24.064h267.3664c14.848%200%2030.0032%209.9328%2030.0032%2024.064v1.9456c-0.1024%2012.1856-12.4928%2024.1664-30.1056%2024.064z%22%20fill%3D%22%23CBC6D3%22%20p-id%3D%224384%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M599.2448%20337.6128c16.9984-37.9904%2035.7376-66.2528%2055.9104-84.3776%2020.48-18.1248%2043.52-27.3408%2069.3248-27.3408%2025.6%200%2040.448%209.216%2044.8512%2027.3408%204.1984%2018.1248-2.1504%2046.3872-19.0464%2084.3776-16.9984%2038.1952-35.7376%2066.4576-56.1152%2084.7872-20.48%2018.1248-43.52%2027.3408-69.3248%2027.3408-25.6%200-40.448-9.216-44.6464-27.5456-4.3008-18.1248%202.2528-46.3872%2019.0464-84.5824z%20m44.3392%200c-12.8%2028.672-19.456%2048.7424-20.2752%2060.3136-0.7168%2011.6736%204.9152%2017.408%2016.9984%2017.408%2011.9808%200%2022.9376-5.7344%2032.4608-17.2032s20.5824-31.744%2033.5872-60.5184c12.8-28.672%2019.456-48.7424%2020.2752-60.1088s-4.9152-17.2032-16.9984-17.2032c-11.9808%200-22.9376%205.7344-32.256%2016.9984-9.728%2011.4688-21.0944%2031.5392-33.792%2060.3136zM407.4496%20337.6128c16.9984-37.9904%2035.7376-66.2528%2055.9104-84.3776%2020.48-18.1248%2043.52-27.3408%2069.3248-27.3408%2025.6%200%2040.448%209.216%2044.8512%2027.3408%204.1984%2018.1248-2.1504%2046.3872-19.0464%2084.3776-16.9984%2038.1952-35.7376%2066.4576-56.1152%2084.7872-20.48%2018.1248-43.52%2027.3408-69.3248%2027.3408-25.6%200-40.448-9.216-44.6464-27.5456-4.1984-18.1248%202.048-46.3872%2019.0464-84.5824z%20m44.3392%200c-12.8%2028.672-19.456%2048.7424-20.2752%2060.3136-0.7168%2011.6736%204.9152%2017.408%2016.9984%2017.408%2011.9808%200%2022.9376-5.7344%2032.4608-17.2032s20.5824-31.744%2033.5872-60.5184c12.8-28.672%2019.456-48.7424%2020.2752-60.1088%200.7168-11.4688-4.9152-17.2032-16.9984-17.2032-11.9808%200-22.9376%205.7344-32.256%2016.9984-9.728%2011.4688-20.992%2031.5392-33.792%2060.3136zM267.6736%20293.6832l13.4144-30.208h6.144c18.944%200%2034.7136-4.1984%2047.7184-12.5952%2010.6496-6.8608%2018.1248-15.2576%2022.528-25.1904h35.328l-96.9728%20218.112h-43.008l66.8672-150.1184h-52.0192z%22%20fill%3D%22%23FF2C46%22%20p-id%3D%224385%22%3E%3C%2Fpath%3E%3C%2Fsvg%3E">
+    <title>成绩分析助手v4.3</title>
+    <style>
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 10px;
+            background-color: #f5f5f5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+            padding: 10px;
+        }
+
+        .input-container {
+            margin: 20px 0;
+            width: 90%;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 230px;
+            padding: 10px;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 16px;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #409eff;
+        }
+
+        .button-group {
+            margin: 0px 0;
+            padding-left: 50px;
+        }
+
+        .btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background-color: #409eff;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #66b1ff;
+        }
+
+        .btn-danger {
+            background-color: #f56c6c;
+            color: white;
+            margin-left: 50px;
+        }
+
+        .btn-danger:hover {
+            background-color: #f78989;
+        }
+
+        .btn-toggle {
+            background-color: #909399;
+            color: white;
+            margin-left: 12px;
+            font-size: 14px;
+            padding: 5px 12px;
+        }
+
+        .btn-toggle:hover {
+            background-color: #a6a9ad;
+        }
+
+        .btn-refresh {
+            background-color: #67c23a;
+            color: white;
+            margin-left: 12px;
+            font-size: 14px;
+            padding: 5px 12px;
+        }
+
+        .btn-refresh:hover {
+            background-color: #85ce61;
+        }
+
+        .btn-refresh:disabled {
+            background-color: #c0c4cc;
+            cursor: not-allowed;
+        }
+
+        .refresh-badge {
+            display: inline-block;
+            margin-left: 8px;
+            font-size: 12px;
+            color: #909399;
+            font-weight: normal;
+        }
+
+        .results-container {
+            display: flex;
+            flex-wrap: wrap;
+            margin-left: 50px;
+        }
+
+        .results-column {
+            flex: 1;
+            min-width: 300px;
+            padding-right: 20px;
+        }
+
+        .results-column p {
+            margin: 10px 0;
+            font-size: 20px;
+            line-height: 1.5;
+        }
+
+        .total-students {
+            color: rgb(230, 64, 14);
+            font-weight: bold;
+        }
+
+        .total-result {
+            color: #409eff;
+            font-weight: bold;
+        }
+
+        .evaluation {
+            margin-left: 50px;
+            margin-top: 8px;
+            padding: 10px;
+            background-color: #f0f9eb;
+            border-left: 5px solid #67c23a;
+            border-radius: 4px;
+        }
+
+        .evaluation h4 {
+            margin: 0;
+            color: #333;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .evaluation-content {
+            white-space: pre-line;
+            line-height: 1.7;
+            margin-top: 8px;
+            color: #303133;
+        }
+
+        .evaluation-content p {
+            margin: 6px 0;
+        }
+
+        .highlight {
+            font-weight: bold;
+            color: #e6400e;
+        }
+
+        .footer-credit {
+            text-align: center;
+            margin-top: 20px;
+            padding: 10px;
+            color: #909399;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .results-container {
+                flex-direction: column;
+            }
+
+            .results-column {
+                min-width: 100%;
+            }
+
+            .button-group {
+                padding-left: 0;
+            }
+
+            .results-container,
+            .evaluation {
+                margin-left: 0;
+            }
+
+            .btn-danger {
+                margin-left: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1 style="text-align: center; color: #409eff; font-size: 24px; font-weight: bold; margin: 5px 0;">成绩分析助手v4.3
+        </h1>
+        <div class="input-container">
+            <textarea id="scoreInput"
+                placeholder="请在此输入成绩，每行一个分数   可以直接从Excel中复制进来&#10;例如：&#10;85&#10;&#10;92&#10;78&#10;缺考人员成绩不要写0（可写 缺考或跳过）  支持空行，系统会自动过滤"></textarea>
+        </div>
+
+        <div class="button-group">
+            <button class="btn btn-primary" id="analyzeBtn">分析成绩</button>
+            <button class="btn btn-danger" id="clearBtn">清空</button>
+        </div>
+
+        <div class="results-container">
+            <div class="results-column">
+                <p class="total-students">考试人数: <span id="totalStudents">0</span></p>
+                <p class="total-result">平均分数: <span id="averageScore">0</span></p>
+                <p>平均离差: <span id="averageDeviation">0</span></p>
+                <p class="total-result">标准差: <span id="standardDeviation">0</span></p>
+                <p>合格率: <span id="passRate">0</span>%</p>
+            </div>
+            <div class="results-column">
+                <p>0-59分的人数为: <span id="range0_59">0</span></p>
+                <p class="total-result">60-69分的人数为: <span id="range60_69">0</span></p>
+                <p>70-79分的人数为: <span id="range70_79">0</span></p>
+                <p class="total-result">80-89分的人数为: <span id="range80_89">0</span></p>
+                <p>90-100分的人数为: <span id="range90_100">0</span></p>
+            </div>
+        </div>
+        <div class="evaluation">
+            <h4>
+                成绩评价
+                <button class="btn btn-toggle" id="toggleEvaluationBtn">显示详细评价</button>
+                <button class="btn btn-refresh" id="refreshEvaluationBtn" disabled>刷新评语</button>
+                <span class="refresh-badge" id="refreshBadge"></span>
+            </h4>
+            <div class="evaluation-content" id="evaluationText"></div>
+        </div>
+        <details
+            style="margin: 16px 50px 0; padding: 10px; background: #fafafa; border-radius: 6px; border: 1px solid #ebeef5;">
+            <summary style="cursor: pointer; color: #409eff; font-weight: 500; font-size: 15px;">查看更新日志（v4.1 → v4.3）
+            </summary>
+            <div style="margin-top: 10px; font-size: 14px; line-height: 1.8; color: #606266;">
+                <p><strong>v4.3</strong>：新增“刷新评语”按钮与刷新次数提示；评语池扩充至每类约 9 条，支持手动切换不同措辞。</p>
+                <p><strong>v4.2</strong>：统一统计维度，所有评语基于同一份数据计算，消除矛盾；同一班级评语稳定，不同班级自然不同。</p>
+                <p><strong>v4.1</strong>：页面重构，增加了评语刷新功能。</p>
+            </div>
+        </details>
+
+    </div>
+    <div class="footer-credit">
+        <span class="credit-text">© 计算机系-MJT</span>
+    </div>
+    <script>
+        /* =========================================================
+           一、通用工具
+           ========================================================= */
+        function hashString(str) {
+            let h = 2166136261 >>> 0;
+            for (let i = 0; i < str.length; i++) {
+                h ^= str.charCodeAt(i);
+                h = Math.imul(h, 16777619) >>> 0;
+            }
+            return h >>> 0;
+        }
+        function createRng(seed) {
+            let s = (seed >>> 0) || 0x9e3779b9;
+            return function () {
+                s ^= (s << 13); s >>>= 0;
+                s ^= (s >>> 17);
+                s ^= (s << 5); s >>>= 0;
+                return s / 4294967296;
+            };
+        }
+        function pick(rng, arr) {
+            if (!arr || arr.length === 0) return '';
+            return arr[Math.floor(rng() * arr.length)];
+        }
+        function fmt(v, digits) {
+            digits = (digits === undefined) ? 2 : digits;
+            const num = Number(v);
+            if (!isFinite(num)) return (0).toFixed(digits);
+            return num.toFixed(digits);
+        }
+        /* =========================================================
+           二、统计维度计算
+           ========================================================= */
+        function getLevel(mean) {
+            if (mean >= 90) return { key: 'excellent', label: '优秀' };
+            if (mean >= 80) return { key: 'good', label: '良好' };
+            if (mean >= 70) return { key: 'medium', label: '中等' };
+            if (mean >= 60) return { key: 'pass', label: '及格边缘' };
+            return { key: 'poor', label: '未达及格线' };
+        }
+        function getDispersion(std, n) {
+            if (n < 3) return { key: 'insufficient', label: '样本过少' };
+            if (std < 8) return { key: 'veryConcentrated', label: '高度集中' };
+            if (std < 12) return { key: 'concentrated', label: '较为集中' };
+            if (std < 16) return { key: 'moderate', label: '分布适中' };
+            if (std < 20) return { key: 'scattered', label: '较为分散' };
+            return { key: 'veryScattered', label: '分化明显' };
+        }
+        function computeDimensions(scores) {
+            const n = scores.length;
+            const sorted = [...scores].sort((a, b) => a - b);
+            const sum = scores.reduce((a, b) => a + b, 0);
+            const mean = sum / n;
+            const max = sorted[n - 1];
+            const min = sorted[0];
+            const variance = scores.reduce((a, s) => a + Math.pow(s - mean, 2), 0) / n;
+            const std = Math.sqrt(variance);
+            const mad = scores.reduce((a, s) => a + Math.abs(s - mean), 0) / n;
+            const counts = { fail: 0, d60: 0, d70: 0, d80: 0, d90: 0 };
+            scores.forEach(s => {
+                if (s < 60) counts.fail++;
+                else if (s < 70) counts.d60++;
+                else if (s < 80) counts.d70++;
+                else if (s < 90) counts.d80++;
+                else counts.d90++;
+            });
+            const passCount = n - counts.fail;
+            const passRate = (passCount / n) * 100;
+            const excellentRate = (counts.d90 / n) * 100;
+            const failRate = (counts.fail / n) * 100;
+            return {
+                n, sorted, sum, mean, max, min,
+                range: max - min,
+                variance, std, mad,
+                counts, passCount, passRate, excellentRate, failRate,
+                level: getLevel(mean),
+                dispersion: getDispersion(std, n)
+            };
+        }
+        /* =========================================================
+           三、评语池
+           ========================================================= */
+        /* ---------- 1. 整体表现 ---------- */
+        const overviewPools = {
+            excellent: [
+                d => `全班 ${d.n} 人参加考试，平均分高达 ${fmt(d.mean)} 分，整体表现非常出色，绝大多数同学都很好地掌握了所学内容。`,
+                d => `${d.n} 人参加考试，平均分 ${fmt(d.mean)} 分，班级整体实力强劲，教学目标达成度很高。`,
+                d => `本次考试平均分 ${fmt(d.mean)} 分（${d.n} 人），整体水平优异，说明前一阶段的教学扎实有效。`,
+                d => `班级平均分 ${fmt(d.mean)} 分，${d.n} 名同学共同交出了一份相当亮眼的答卷。`,
+                d => `${d.n} 人参考，均分 ${fmt(d.mean)} 分，高水平的整体发挥反映出学生对知识的掌握相当牢固。`,
+                d => `平均分 ${fmt(d.mean)} 分（${d.n} 人参考），班级整体表现优异，教学效果十分显著。`,
+                d => `本次考试 ${d.n} 人参考，平均分达到 ${fmt(d.mean)} 分，高分段与中间段同步发力，整体质量很高。`,
+                d => `平均分 ${fmt(d.mean)} 分，${d.n} 人参考，班级整体处于优秀水平，教学节奏和难度设置都比较到位。`,
+                d => `从数据看，${d.n} 名同学的平均分为 ${fmt(d.mean)} 分，整体表现优秀，学生们的学习状态和效果都值得肯定。`
+            ],
+            good: [
+                d => `全班 ${d.n} 人参加考试，平均分 ${fmt(d.mean)} 分，整体表现良好，多数同学的知识掌握较为扎实。`,
+                d => `${d.n} 人参加考试，平均分 ${fmt(d.mean)} 分，成绩处于良好水平，教学效果比较明显。`,
+                d => `本次考试平均分 ${fmt(d.mean)} 分（${d.n} 人），班级整体发挥稳定，属于良好水平。`,
+                d => `班级均分 ${fmt(d.mean)} 分，${d.n} 人参考，整体表现可圈可点，稳中有进。`,
+                d => `${d.n} 名同学的平均分为 ${fmt(d.mean)} 分，成绩整体不错，仍有向上突破的空间。`,
+                d => `平均分 ${fmt(d.mean)} 分（${d.n} 人），整体表现良好，说明大部分知识点已经落实到位。`,
+                d => `本次考试 ${d.n} 人参考，均分 ${fmt(d.mean)} 分，整体水平良好，教学效果比较扎实。`,
+                d => `平均分 ${fmt(d.mean)} 分，${d.n} 人参考，整体处于良好区间，基础稳固且有一定上升势头。`,
+                d => `从数据看，${d.n} 名同学的平均分为 ${fmt(d.mean)} 分，整体表现良好，属于稳中向好的状态。`
+            ],
+            medium: [
+                d => `全班 ${d.n} 人参加考试，平均分 ${fmt(d.mean)} 分，整体处于中等水平，大部分同学达到了基本要求。`,
+                d => `${d.n} 人参加考试，平均分 ${fmt(d.mean)} 分，成绩中规中矩，还有进一步挖掘的空间。`,
+                d => `本次考试平均分 ${fmt(d.mean)} 分（${d.n} 人），整体表现中等，基础部分掌握尚可，综合运用还需加强。`,
+                d => `班级均分 ${fmt(d.mean)} 分（${d.n} 人），处于中等水平，基础题拿分不难，难题上还有明显缺口。`,
+                d => `${d.n} 名同学的平均分为 ${fmt(d.mean)} 分，整体表现处于中等区间，提升潜力比较大。`,
+                d => `平均分 ${fmt(d.mean)} 分（${d.n} 人），整体中规中矩，属于“基本达标但还有明显上升空间”的状态。`,
+                d => `本次考试 ${d.n} 人参考，均分 ${fmt(d.mean)} 分，整体表现中等，基础尚可，综合应用能力还需要打磨。`,
+                d => `平均分 ${fmt(d.mean)} 分，${d.n} 人参考，班级整体处于中等水平，属于“能及格但不够出彩”的阶段。`,
+                d => `从数据看，${d.n} 名同学的平均分为 ${fmt(d.mean)} 分，整体中等，既有亮点也有明显短板。`
+            ],
+            pass: [
+                d => `全班 ${d.n} 人参加考试，平均分 ${fmt(d.mean)} 分，整体刚过及格线，基础知识的巩固还有明显空间。`,
+                d => `${d.n} 人参加考试，平均分 ${fmt(d.mean)} 分，整体水平偏低，多数同学停留在“基础题会做”的层次。`,
+                d => `本次考试平均分 ${fmt(d.mean)} 分（${d.n} 人），成绩处于及格边缘，需要尽快查漏补缺。`,
+                d => `班级均分 ${fmt(d.mean)} 分（${d.n} 人），刚过及格线，整体基础不够扎实，综合题失分较多。`,
+                d => `${d.n} 名同学的平均分为 ${fmt(d.mean)} 分，整体水平压在及格线上，需要把基础再夯实一层。`,
+                d => `平均分 ${fmt(d.mean)} 分（${d.n} 人），虽然跨过了及格线，但距离稳固掌握还有不小差距。`,
+                d => `本次考试 ${d.n} 人参考，均分 ${fmt(d.mean)} 分，整体刚过及格线，分数没有余量，需要警惕。`,
+                d => `平均分 ${fmt(d.mean)} 分，${d.n} 人参考，整体表现偏弱，及格线上方的空间比较狭窄。`,
+                d => `从数据看，${d.n} 名同学的平均分为 ${fmt(d.mean)} 分，整体水平偏低，基础环节需要重点补强。`
+            ],
+            poor: [
+                d => `全班 ${d.n} 人参加考试，平均分仅 ${fmt(d.mean)} 分，尚未达到及格线，基础知识掌握存在较大缺口。`,
+                d => `${d.n} 人参加考试，平均分 ${fmt(d.mean)} 分，整体表现不理想，需要认真分析原因并调整教学策略。`,
+                d => `本次考试平均分 ${fmt(d.mean)} 分（${d.n} 人），低于及格线，说明大部分核心知识点还没有落实到位。`,
+                d => `班级均分仅 ${fmt(d.mean)} 分（${d.n} 人），未达及格线，整体基础比较薄弱。`,
+                d => `${d.n} 名同学的平均分只有 ${fmt(d.mean)} 分，距离及格线还有明显差距，需要系统补差。`,
+                d => `平均分 ${fmt(d.mean)} 分（${d.n} 人），整体表现偏低，基础环节的漏洞需要优先填补。`,
+                d => `本次考试 ${d.n} 人参考，均分 ${fmt(d.mean)} 分，整体未达及格线，属于需要重点干预的情况。`,
+                d => `平均分 ${fmt(d.mean)} 分，${d.n} 人参考，整体水平偏低，基础知识点大面积没有落实。`,
+                d => `从数据看，${d.n} 名同学的平均分只有 ${fmt(d.mean)} 分，整体表现不理想，需要从基础重新抓起。`
+            ]
+        };
+        /* ---------- 2. 通过情况 ---------- */
+        const passPools = {
+            allPassed: [
+                d => `${d.n} 人全部达到及格线，合格率 100%，这是相当扎实的教学成果。`,
+                d => `本次考试无人不及格，合格率 100%，全班都完成了基本目标。`,
+                d => `合格率 100%（${d.passCount}/${d.n}），所有同学都通过了考试，值得肯定。`,
+                d => `全班 ${d.n} 名同学全部跨过及格线，通过情况非常理想。`,
+                d => `本次合格率达到 100%，没有一位同学掉队，整体完成度很高。`,
+                d => `无人不及格，${d.n} 名同学全部合格，这是一个很干净的数据。`,
+                d => `通过率 100%，${d.n} 人全部达标，说明基础教学没有留下死角。`,
+                d => `全班合格率 100%，没有出现掉队情况，整体达标情况非常理想。`,
+                d => `本次考试全员通过（${d.n}/${d.n}），基础目标已经全面达成。`
+            ],
+            veryHigh: [
+                d => `合格率 ${fmt(d.passRate, 1)}%，${d.n} 人中有 ${d.counts.fail} 人未达及格线，属于个别情况。`,
+                d => `${d.passCount}/${d.n} 人合格，合格率 ${fmt(d.passRate, 1)}%，仅 ${d.counts.fail} 人需要补差。`,
+                d => `合格率高达 ${fmt(d.passRate, 1)}%，未通过的只有 ${d.counts.fail} 人，整体通过情况很好。`,
+                d => `通过情况非常理想，${d.n} 人中只有 ${d.counts.fail} 人未能及格，是个别现象。`,
+                d => `合格率 ${fmt(d.passRate, 1)}%，绝大多数同学顺利通过，未通过的 ${d.counts.fail} 人需要单独跟进。`,
+                d => `仅 ${d.counts.fail} 人未达标，合格率达到 ${fmt(d.passRate, 1)}%，通过情况相当不错。`,
+                d => `全班 ${d.n} 人中有 ${d.passCount} 人合格，合格率 ${fmt(d.passRate, 1)}%，未通过人数很少。`,
+                d => `合格率 ${fmt(d.passRate, 1)}%，通过面非常广，只有 ${d.counts.fail} 人需要补差。`,
+                d => `本次通过率为 ${fmt(d.passRate, 1)}%，绝大多数同学达标，个别未过同学需要重点跟进。`
+            ],
+            high: [
+                d => `合格率 ${fmt(d.passRate, 1)}%，有 ${d.counts.fail} 人未达及格线，这部分同学需要重点关注。`,
+                d => `${d.passCount}/${d.n} 人合格，合格率 ${fmt(d.passRate, 1)}%，整体不错，但仍有 ${d.counts.fail} 人掉队。`,
+                d => `合格率 ${fmt(d.passRate, 1)}%，通过情况良好，${d.counts.fail} 名未通过的同学需要安排针对性辅导。`,
+                d => `有 ${d.counts.fail} 人未能及格，合格率 ${fmt(d.passRate, 1)}%，整体通过率尚可。`,
+                d => `合格率 ${fmt(d.passRate, 1)}%，通过人数占大多数，剩下的 ${d.counts.fail} 人是补差重点。`,
+                d => `${d.n} 人中有 ${d.counts.fail} 人未通过，合格率 ${fmt(d.passRate, 1)}%，通过面比较广。`,
+                d => `本次合格率 ${fmt(d.passRate, 1)}%，整体通过情况良好，未通过的 ${d.counts.fail} 人需要尽快跟上。`,
+                d => `合格率 ${fmt(d.passRate, 1)}%，大部分同学顺利过关，${d.counts.fail} 名同学需要在课后补一补。`,
+                d => `全班 ${d.passCount} 人合格、${d.counts.fail} 人未过，合格率 ${fmt(d.passRate, 1)}%，整体情况较好。`
+            ],
+            medium: [
+                d => `合格率 ${fmt(d.passRate, 1)}%，有 ${d.counts.fail} 人未达及格线，比例不算低，需要引起重视。`,
+                d => `${d.passCount}/${d.n} 人合格，合格率 ${fmt(d.passRate, 1)}%，整体通过情况一般，后进生群体偏大。`,
+                d => `合格率 ${fmt(d.passRate, 1)}%，虽然大部分同学通过，但 ${d.counts.fail} 人的补差任务不轻。`,
+                d => `${d.counts.fail} 人未能及格，合格率 ${fmt(d.passRate, 1)}%，通过情况只能算勉强达标。`,
+                d => `合格率 ${fmt(d.passRate, 1)}%，接近四分之一的同学没有通过，这个比例值得警惕。`,
+                d => `有 ${d.counts.fail} 人掉在及格线以下，合格率 ${fmt(d.passRate, 1)}%，补差面比较大。`,
+                d => `本次合格率 ${fmt(d.passRate, 1)}%，通过情况一般，${d.counts.fail} 人未过说明基础还有漏洞。`,
+                d => `合格率 ${fmt(d.passRate, 1)}%，${d.passCount} 人合格、${d.counts.fail} 人未过，后进生需要成组帮扶。`,
+                d => `全班 ${d.n} 人中 ${d.counts.fail} 人未达及格线，合格率 ${fmt(d.passRate, 1)}%，整体通过情况平平。`
+            ],
+            low: [
+                d => `合格率仅 ${fmt(d.passRate, 1)}%，近半数同学未达及格线，教学上需要做较大调整。`,
+                d => `${d.passCount}/${d.n} 人合格，合格率 ${fmt(d.passRate, 1)}%，不及格人数达到 ${d.counts.fail} 人，问题比较集中。`,
+                d => `合格率 ${fmt(d.passRate, 1)}%，通过情况不理想，需要对未通过的 ${d.counts.fail} 人做重点帮扶。`,
+                d => `${d.counts.fail} 人未通过，合格率仅 ${fmt(d.passRate, 1)}%，说明基础环节的问题已经不是个别现象。`,
+                d => `合格率 ${fmt(d.passRate, 1)}%，有 ${d.counts.fail} 人没能跨过及格线，补差压力较大。`,
+                d => `通过情况偏低，合格率 ${fmt(d.passRate, 1)}%，${d.counts.fail} 名同学需要重新梳理基础内容。`,
+                d => `本次合格率 ${fmt(d.passRate, 1)}%，近半数同学未通过，说明整体教学效果需要重新评估。`,
+                d => `合格率只有 ${fmt(d.passRate, 1)}%，${d.counts.fail} 人未过，后进生群体的补差需要成组推进。`,
+                d => `全班 ${d.passCount} 人合格、${d.counts.fail} 人未过，合格率 ${fmt(d.passRate, 1)}%，通过面明显偏窄。`
+            ],
+            veryLow: [
+                d => `合格率仅 ${fmt(d.passRate, 1)}%，超过半数同学未达及格线，需要重新审视教学内容和进度安排。`,
+                d => `${d.passCount}/${d.n} 人合格，合格率 ${fmt(d.passRate, 1)}%，大面积不及格说明基础环节存在系统性缺口。`,
+                d => `合格率 ${fmt(d.passRate, 1)}%，${d.counts.fail} 人未通过，这已不是个别现象，需要整体调整教学策略。`,
+                d => `超过一半的同学未能及格（合格率 ${fmt(d.passRate, 1)}%），问题需要从教学层面系统解决。`,
+                d => `${d.counts.fail} 人未通过，合格率只有 ${fmt(d.passRate, 1)}%，整体教学效果需要重新评估。`,
+                d => `合格率 ${fmt(d.passRate, 1)}%，未通过人数达到 ${d.counts.fail} 人，属于需要重点干预的情况。`,
+                d => `本次合格率仅 ${fmt(d.passRate, 1)}%，大面积不达标说明教学进度和难度需要重新校准。`,
+                d => `全班 ${d.n} 人中 ${d.counts.fail} 人未过，合格率 ${fmt(d.passRate, 1)}%，情况比较严峻。`,
+                d => `合格率 ${fmt(d.passRate, 1)}%，${d.passCount} 人合格、${d.counts.fail} 人未过，补差任务相当重。`
+            ]
+        };
+        /* ---------- 3. 分数分布 ---------- */
+        const dispersionPools = {
+            veryConcentrated: [
+                d => `标准差仅 ${fmt(d.std)}，分数高度集中，全班同学的水平非常接近。`,
+                d => `标准差 ${fmt(d.std)}，成绩分布非常集中，最高分与最低分只相差 ${d.range} 分。`,
+                d => `标准差 ${fmt(d.std)}，分数几乎没有拉开差距，全班整齐度很高。`,
+                d => `分布非常整齐，标准差只有 ${fmt(d.std)}，同学之间的水平几乎是同一层次。`,
+                d => `标准差 ${fmt(d.std)}，分数紧密聚集在一起，班级整体水平高度一致。`,
+                d => `成绩高度集中（标准差 ${fmt(d.std)}），几乎看不到明显的强弱分化。`,
+                d => `标准差 ${fmt(d.std)}，全班分数几乎黏在一起，水平非常接近。`,
+                d => `分数分布极其集中，标准差仅 ${fmt(d.std)}，班级整体步调高度一致。`,
+                d => `标准差只有 ${fmt(d.std)}，全班同学的水平几乎处在同一个台阶上。`
+            ],
+            concentrated: [
+                d => `标准差 ${fmt(d.std)}，分数分布较为集中，同学之间的水平差距不大。`,
+                d => `标准差 ${fmt(d.std)}，成绩整体比较整齐，个体差异较小。`,
+                d => `标准差 ${fmt(d.std)}，分数集中在较窄的区间内，全班步调比较一致。`,
+                d => `分布比较集中（标准差 ${fmt(d.std)}），大多数同学的分数落在相邻的几个分数段内。`,
+                d => `标准差 ${fmt(d.std)}，成绩整体比较整齐，没有出现明显的两极分化。`,
+                d => `分数分布相对集中（标准差 ${fmt(d.std)}），班级内部的水平差异不大。`,
+                d => `标准差 ${fmt(d.std)}，班级分数带比较窄，同学之间的差距保持在较小范围。`,
+                d => `成绩整体集中（标准差 ${fmt(d.std)}），没有出现明显的拖尾或断档。`,
+                d => `标准差 ${fmt(d.std)}，全班分数分布比较紧凑，整体水平较为接近。`
+            ],
+            moderate: [
+                d => `标准差 ${fmt(d.std)}，分数分布比较自然，既有稳定的中间层，也有向上提升的空间。`,
+                d => `标准差 ${fmt(d.std)}，成绩分布适中，基本符合正常班级的个体差异。`,
+                d => `标准差 ${fmt(d.std)}，分数有一定梯度，整体分布比较合理。`,
+                d => `分布比较自然（标准差 ${fmt(d.std)}），班级内部层次感清晰但不极端。`,
+                d => `标准差 ${fmt(d.std)}，成绩分布适中，属于比较典型的班级分布状态。`,
+                d => `分数分布比较均衡（标准差 ${fmt(d.std)}），中间段厚实，两端都有少量分布。`,
+                d => `标准差 ${fmt(d.std)}，分数拉开了一定梯度，但还没有形成明显断层。`,
+                d => `成绩分布适中（标准差 ${fmt(d.std)}），既有中坚力量，也有可以向上拔的潜力股。`,
+                d => `标准差 ${fmt(d.std)}，全班分数呈自然梯度分布，整体比较健康。`
+            ],
+            scattered: [
+                d => `标准差 ${fmt(d.std)}，分数分布较为分散，同学之间的水平差距比较明显。`,
+                d => `标准差 ${fmt(d.std)}，成绩拉得比较开，高低分之间的落差值得关注。`,
+                d => `标准差 ${fmt(d.std)}，分布偏散，说明班级内部的学习状况不太均衡。`,
+                d => `标准差达到 ${fmt(d.std)}，分数分布比较散，班级内部已经能看出明显的层次差异。`,
+                d => `分布比较分散（标准差 ${fmt(d.std)}），同一节课上，学生能接受到的内容可能相差较大。`,
+                d => `标准差 ${fmt(d.std)}，成绩跨度偏大，统一进度的教学效果可能会打折扣。`,
+                d => `标准差 ${fmt(d.std)}，分数分布偏散，中间层不够厚实，两端都有一定人数。`,
+                d => `成绩分布较散（标准差 ${fmt(d.std)}），班级内部的学习节奏已经出现明显差异。`,
+                d => `标准差达到 ${fmt(d.std)}，分数分散程度较高，统一讲授的覆盖效果会比较有限。`
+            ],
+            veryScattered: [
+                d => `标准差高达 ${fmt(d.std)}，分数分布非常分散，两极分化比较严重。`,
+                d => `标准差 ${fmt(d.std)}，成绩落差很大，班级内部已经出现明显的分层。`,
+                d => `标准差 ${fmt(d.std)}，分数分布跨度大，低分段的拖尾比较明显。`,
+                d => `分布高度分散（标准差 ${fmt(d.std)}），班级内部的水平差距已经非常突出。`,
+                d => `标准差 ${fmt(d.std)}，成绩跨度很大，优等生和后进生几乎是两个不同的学习状态。`,
+                d => `标准差达到 ${fmt(d.std)}，分数分布极其分散，分层教学几乎成为必要条件。`,
+                d => `标准差高达 ${fmt(d.std)}，班内差距极端明显，统一节奏的教学很难兼顾两端。`,
+                d => `成绩高度分散（标准差 ${fmt(d.std)}），高低分之间的鸿沟已经相当显著。`,
+                d => `标准差 ${fmt(d.std)}，分数分布呈明显两极，中间层被严重挤压。`
+            ]
+        };
+        /* ---------- 4. 极值分析 ---------- */
+        function buildExtremes(d, rng) {
+            if (d.n === 1) {
+                return `本次只有 1 条有效成绩，分数为 ${d.max} 分。`;
+            }
+            const fullCount = d.sorted.filter(s => s === 100).length;
+            const openers = [
+                `最高分 ${d.max} 分，最低分 ${d.min} 分，极差 ${d.range} 分。`,
+                `本次成绩最高 ${d.max} 分、最低 ${d.min} 分，分差为 ${d.range} 分。`,
+                `分数极值为：最高 ${d.max} 分、最低 ${d.min} 分，两者相差 ${d.range} 分。`,
+                `全班最高分 ${d.max} 分，最低分 ${d.min} 分，跨度 ${d.range} 分。`
+            ];
+            const parts = [pick(rng, openers)];
+            if (fullCount > 0) {
+                parts.push(`其中 ${fullCount} 人取得满分。`);
+            } else if (d.max >= 95) {
+                parts.push('最高分已接近满分。');
+            }
+            if (d.range <= 10) {
+                parts.push('全班分数咬得很紧，没有出现明显掉队的同学。');
+            } else if (d.range <= 20) {
+                parts.push('分差控制在合理范围内。');
+            } else if (d.range <= 35) {
+                parts.push('高低分之间已经拉开一定距离。');
+            } else {
+                parts.push('最高分与最低分之间落差较大，低分同学的学习状况需要重点关注。');
+            }
+            return parts.join('');
+        }
+
+        /* ---------- 5. 分数段结构 ---------- */
+        function buildStructure(d, rng) {
+            if (d.n < 3) {
+                return `本次有效成绩只有 ${d.n} 条，分数段结构暂不做分析。`;
+            }
+            const parts = [];
+            const excRate = (d.counts.d90 / d.n) * 100;
+            const mid = d.counts.d60 + d.counts.d70 + d.counts.d80;
+            const midRate = (mid / d.n) * 100;
+            const failRate = (d.counts.fail / d.n) * 100;
+            const excOpeners = [
+                () => `90 分以上 ${d.counts.d90} 人，占 ${fmt(excRate, 1)}%，高分段已经形成一定规模。`,
+                () => `优秀段（90-100 分）共 ${d.counts.d90} 人，占比 ${fmt(excRate, 1)}%，高分群体较为可观。`,
+                () => `达到 90 分的同学有 ${d.counts.d90} 人，占比 ${fmt(excRate, 1)}%，高分段基础不错。`
+            ];
+            const excLow = [
+                () => `90 分以上仅 ${d.counts.d90} 人，占 ${fmt(excRate, 1)}%，高分段还比较薄弱。`,
+                () => `优秀段（90-100 分）只有 ${d.counts.d90} 人，占比 ${fmt(excRate, 1)}%，拔尖力量不足。`,
+                () => `达到 90 分的同学仅 ${d.counts.d90} 人，占比 ${fmt(excRate, 1)}%，高分段有待加强。`
+            ];
+            if (d.counts.d90 === 0) {
+                parts.push('本次考试无人达到 90 分，高分段仍为空白。');
+            } else if (excRate >= 30) {
+                parts.push(excOpeners[0]());
+            } else if (excRate >= 15) {
+                parts.push(excOpeners[1]());
+            } else {
+                parts.push(pick(rng, excLow)());
+            }
+            const midTemplates = [
+                `60-89 分区间共 ${mid} 人，占 ${fmt(midRate, 1)}%${midRate >= 60 ? '，是班级的主体部分。' : '。'}`,
+                `中间段（60-89 分）共 ${mid} 人，占比 ${fmt(midRate, 1)}%${midRate >= 60 ? '，构成了班级的中坚力量。' : '，中间层还不够厚实。'}`,
+                `及格至良好区间（60-89 分）有 ${mid} 人，占比 ${fmt(midRate, 1)}%。`
+            ];
+            parts.push(pick(rng, midTemplates));
+            if (d.counts.fail === 0) {
+                if (d.mean < 70) {
+                    parts.push('虽然没有同学不及格，但整体分数偏低，多数人是在及格线上勉强过关。');
+                } else {
+                    parts.push('没有同学不及格。');
+                }
+            } else if (failRate >= 25) {
+                parts.push(`不及格 ${d.counts.fail} 人，占 ${fmt(failRate, 1)}%，比例偏高，需要重点干预。`);
+            } else if (failRate >= 10) {
+                parts.push(`不及格 ${d.counts.fail} 人，占 ${fmt(failRate, 1)}%，这部分同学的补差任务要落实到位。`);
+            } else {
+                parts.push(`不及格 ${d.counts.fail} 人，占 ${fmt(failRate, 1)}%，属于个别情况。`);
+            }
+            return parts.join('');
+        }
+        /* ---------- 6. 教学建议 ---------- */
+        const suggestionPools = {
+            highUniform: [
+                '整体水平高且整齐，可以适当增加拓展性、挑战性内容，进一步拉高上限。',
+                '班级起点较高，建议在巩固的基础上适当加快节奏，补充一些综合性、开放性的题目。',
+                '整体掌握扎实，可以把课堂重心从“讲懂”转向“讲透”，多做变式训练。',
+                '全班水平整齐且偏高，适合整体提速，可尝试项目式或专题式教学。',
+                '基础已经非常稳固，建议把精力放在思维深度和解题灵活性上。',
+                '学生接受能力强且步调一致，可以适当引入跨章节的综合题型。',
+                '水平整齐是优势，建议利用这一点开展限时训练，重点提升解题速度与规范度。',
+                '班级整体水平较高，建议适当减少重复训练，把时间投向思维拓展和综合应用。',
+                '整体表现优异且稳定，可以尝试让学生主导讲评，以讲促思。'
+            ],
+            highDiff: [
+                '整体水平较高，但个体差异明显，建议在保持整体进度的同时，为学有余力的同学单独安排拓展任务。',
+                '班级里已有明显的强弱分层，建议以小组为单位开展互助学习，让优秀学生带动中段同学。',
+                '高分段有基础但不够整齐，建议分层布置作业，让不同起点的同学都有明确的提升目标。',
+                '成绩整体不错但拉开了差距，建议对后段同学做一次知识点排查，防止差距继续扩大。',
+                '建议采用“基础统一+拓展分层”的双轨模式，既保底又不限制上限。',
+                '高分层和中间层的需求差异较大，建议在讲评课上设置不同难度的思考题。',
+                '整体水平高但参差，建议把课堂提问分层设计，让不同层次的学生都有参与感。',
+                '分化出现在较高水平区间，建议通过专题小灶的方式，给后段同学补上关键短板。',
+                '建议对高分段学生布置研究性任务，对后段学生则强化基础题型的反复过关。'
+            ],
+            midUniform: [
+                '整体处于中等水平且比较整齐，说明基础部分问题不大，下一步重点是突破中高难度题型。',
+                '班级水平均衡，适合整体推进，建议讲评时多总结通性通法，帮助学生形成解题思路。',
+                '中段学生集中，提升空间最大，建议针对高频失分点做专题训练。',
+                '水平整齐是优势，建议利用这一点开展同伴互评，提高学生的自我纠错能力。',
+                '基础掌握比较均衡，建议把课堂重点从“会不会”转向“快不快、准不准”。',
+                '整体水平稳定，建议通过限时训练提高解题速度和准确率。',
+                '中段集中意味着可塑性最强，建议每节课安排一个“必得分点”小专题。',
+                '班级整齐度高，适合整体提速，建议适当压缩基础题讲解，增加综合题训练。',
+                '整体水平均衡，建议在讲评中多对比不同解法，拓宽学生的思路。'
+            ],
+            midDiff: [
+                '整体处于中等水平，但内部差异较大，建议分层教学，避免快的吃不饱、慢的跟不上。',
+                '班级分化已经显现，建议把作业分成基础题和提升题两部分，让每位同学都能完成基本任务。',
+                '中段生与后进生差距明显，建议先对后进生做知识点排查，再安排针对性辅导。',
+                '分层比较明显，建议在课堂上设置“必做”和“选做”两个层级，兼顾不同学生。',
+                '分化已经形成，建议利用小组合作的方式，让中段学生带动后段学生。',
+                '班级内部差异较大，建议对后段学生先做一次专项诊断，明确薄弱知识点。',
+                '中等水平但参差不齐，建议用“同一知识点、不同难度”的题组来兼顾两端。',
+                '建议每周安排一次分层小测，让不同层次的学生都能看到自己的进步。',
+                '班级分化在中等水平段，建议对后段学生减少题量、提高重复度，先稳住基础分。'
+            ],
+            lowPass: [
+                '整体刚过及格线，建议放慢节奏，把核心基础知识重新梳理一遍，确保人人过关。',
+                '多数同学停留在及格线附近，说明基础题能拿分但不够稳，建议加强基础题型的反复训练。',
+                '整体基础不牢，建议先做减法——减少难题比重，把时间和精力集中在必考基础点上。',
+                '及格率虽然达标，但分数没有余量，建议优先解决“会而不对、对而不全”的问题。',
+                '建议以基础题为主线组织复习，先把必得分拿稳，再考虑拔高。',
+                '整体水平偏低，建议在讲评时降低起点，从最简单的基础题开始重建信心。',
+                '及格线上方空间狭窄，建议把每节课的目标压缩到一两个核心知识点，确保当堂过关。',
+                '建议采用“小步快走”的方式，每节课只讲一个重点，配套当堂检测。',
+                '当前分数没有容错空间，建议先抓解题规范，减少非知识性失分。'
+            ],
+            fail: [
+                '整体未达及格线，建议暂停新课进度，系统梳理基础知识点，从最薄弱的环节补起。',
+                '大面积不达标说明基础环节有系统性缺口，建议重新规划教学进度，先保证“会做的题不丢分”。',
+                '当前成绩反映出前期教学存在明显遗漏，建议做一次全面的知识点诊断，再决定下一步重点。',
+                '整体水平偏低，建议把教学目标分解成小步骤，逐个知识点确认过关。',
+                '基础缺口比较大，建议先做减法——只保留最核心的必考内容，集中力量突破。',
+                '建议暂停难题训练，把时间全部投入到基础概念和基本运算的巩固上。',
+                '当前情况下不宜赶进度，建议先做一次摸底式复习，确认基础知识点逐一过关。',
+                '建议把考试中最低频的难点先放一边，集中火力解决概念性、记忆性的基础内容。',
+                '整体未达及格线，建议先重建学习信心，从最基础的题目开始积累成功体验。'
+            ]
+        };
+        function suggestionKey(d) {
+            if (d.mean >= 85) return d.std >= 15 ? 'highDiff' : 'highUniform';
+            if (d.mean >= 70) return d.std >= 16 ? 'midDiff' : 'midUniform';
+            if (d.mean >= 60) return 'lowPass';
+            return 'fail';
+        }
+        function extraSuggestions(d) {
+            const tips = [];
+            if (d.counts.fail > 0) {
+                const fr = d.counts.fail / d.n;
+                if (fr >= 0.15) {
+                    tips.push(`未通过的 ${d.counts.fail} 名同学建议建立单独的跟踪记录，把补差任务落实到具体知识点。`);
+                } else {
+                    tips.push(`未通过的 ${d.counts.fail} 名同学建议单独沟通，先弄清是知识问题还是状态问题。`);
+                }
+            }
+            if (d.mean >= 70) {
+                if (d.excellentRate < 8) {
+                    tips.push('高分段人数偏少，讲评时可以多展示优秀解法，让中间层看到上升通道。');
+                } else if (d.excellentRate >= 25) {
+                    tips.push('高分段已经形成规模，可以让他们在小组内承担讲解任务，以讲促学。');
+                }
+            }
+            if (d.std >= 16 && d.n >= 10) {
+                tips.push('班级分化明显，建议以“基础+拓展”的形式分层布置每周任务。');
+            }
+            if (d.range >= 40) {
+                tips.push('极差较大，建议在讲评时先统一基础题的解法，再单独安排难题的拓展。');
+            }
+            return tips;
+        }
+        function buildSuggestion(d, rng) {
+            const main = pick(rng, suggestionPools[suggestionKey(d)]);
+            const extras = extraSuggestions(d);
+            const extra = extras.length > 0 ? extras[Math.floor(rng() * extras.length)] : '';
+            return main + extra;
+        }
+        /* =========================================================
+           四、评价组装
+           —— seed 里包含 refreshSalt，刷新即可产出新评语
+           ========================================================= */
+        function buildOverview(d, rng) {
+            const pool = overviewPools[d.level.key] || overviewPools.medium;
+            return pick(rng, pool)(d);
+        }
+        function buildPass(d, rng) {
+            if (d.n < 3) {
+                return d.counts.fail === 0
+                    ? `本次共 ${d.n} 条有效成绩，全部达到及格线。`
+                    : `本次共 ${d.n} 条有效成绩，其中 ${d.counts.fail} 条未达及格线。`;
+            }
+            let key;
+            if (d.counts.fail === 0) key = 'allPassed';
+            else if (d.passRate >= 95) key = 'veryHigh';
+            else if (d.passRate >= 85) key = 'high';
+            else if (d.passRate >= 70) key = 'medium';
+            else if (d.passRate >= 50) key = 'low';
+            else key = 'veryLow';
+            return pick(rng, passPools[key])(d);
+        }
+        function buildDispersion(d, rng) {
+            if (d.dispersion.key === 'insufficient') {
+                return d.n === 1
+                    ? '本次只有 1 条成绩记录，各项统计指标仅供参考。'
+                    : '本次只有 2 条成绩记录，样本量偏小，分布特征的参考价值有限。';
+            }
+            const pool = dispersionPools[d.dispersion.key] || dispersionPools.moderate;
+            return pick(rng, pool)(d);
+        }
+        function buildEvaluation(d, salt) {
+            if (!d || d.n === 0) return null;
+            const seedStr = [
+                d.n,
+                fmt(d.mean),
+                fmt(d.std),
+                d.max,
+                d.min,
+                fmt(d.passRate, 1),
+                'salt',
+                salt
+            ].join('|');
+            const rng = createRng(hashString(seedStr));
+            return {
+                overview: buildOverview(d, rng),
+                pass: buildPass(d, rng),
+                dispersion: buildDispersion(d, rng),
+                extremes: buildExtremes(d, rng),
+                structure: buildStructure(d, rng),
+                suggestion: buildSuggestion(d, rng)
+            };
+        }
+        function hasSameContent(a, b) {
+            if (!a || !b) return false;
+            return a.overview === b.overview &&
+                a.pass === b.pass &&
+                a.dispersion === b.dispersion &&
+                a.extremes === b.extremes &&
+                a.structure === b.structure &&
+                a.suggestion === b.suggestion;
+        }
+        /* =========================================================
+           五、DOM 与交互
+           ========================================================= */
+        const scoreInput = document.getElementById('scoreInput');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const toggleEvaluationBtn = document.getElementById('toggleEvaluationBtn');
+        const refreshEvaluationBtn = document.getElementById('refreshEvaluationBtn');
+        const refreshBadge = document.getElementById('refreshBadge');
+        const totalStudentsEl = document.getElementById('totalStudents');
+        const range0_59El = document.getElementById('range0_59');
+        const range60_69El = document.getElementById('range60_69');
+        const range70_79El = document.getElementById('range70_79');
+        const range80_89El = document.getElementById('range80_89');
+        const range90_100El = document.getElementById('range90_100');
+        const averageScoreEl = document.getElementById('averageScore');
+        const averageDeviationEl = document.getElementById('averageDeviation');
+        const standardDeviationEl = document.getElementById('standardDeviation');
+        const passRateEl = document.getElementById('passRate');
+        const evaluationTextEl = document.getElementById('evaluationText');
+        let isDetailedEvaluation = false;
+        let currentDimensions = null;
+        let currentEvalParts = null;   // 当前缓存的评语内容
+        let refreshSalt = 0;           // 刷新计数器，作为随机种子的一部分
+        function updateResults(d) {
+            if (!d) {
+                totalStudentsEl.textContent = '0';
+                range0_59El.textContent = '0';
+                range60_69El.textContent = '0';
+                range70_79El.textContent = '0';
+                range80_89El.textContent = '0';
+                range90_100El.textContent = '0';
+                averageScoreEl.textContent = '0';
+                averageDeviationEl.textContent = '0';
+                standardDeviationEl.textContent = '0';
+                passRateEl.textContent = '0';
+                return;
+            }
+            totalStudentsEl.textContent = d.n;
+            range0_59El.textContent = d.counts.fail;
+            range60_69El.textContent = d.counts.d60;
+            range70_79El.textContent = d.counts.d70;
+            range80_89El.textContent = d.counts.d80;
+            range90_100El.textContent = d.counts.d90;
+            averageScoreEl.textContent = fmt(d.mean);
+            averageDeviationEl.textContent = fmt(d.mad);
+            standardDeviationEl.textContent = fmt(d.std);
+            passRateEl.textContent = fmt(d.passRate, 1);
+        }
+        // 只负责“渲染”当前缓存内容，绝不修改 refreshSalt
+        function renderEvaluation() {
+            if (!currentDimensions) {
+                evaluationTextEl.textContent = '请先输入成绩数据再进行分析。';
+                return;
+            }
+            if (!currentEvalParts) {
+                currentEvalParts = buildEvaluation(currentDimensions, refreshSalt);
+            }
+            const parts = currentEvalParts;
+            if (isDetailedEvaluation) {
+                evaluationTextEl.innerHTML = [
+                    `<p><span class="highlight">整体表现：</span>${parts.overview}</p>`,
+                    `<p><span class="highlight">通过情况：</span>${parts.pass}</p>`,
+                    `<p><span class="highlight">分数分布：</span>${parts.dispersion}</p>`,
+                    `<p><span class="highlight">极值分析：</span>${parts.extremes}</p>`,
+                    `<p><span class="highlight">分数段结构：</span>${parts.structure}</p>`,
+                    `<p><span class="highlight">教学建议：</span>${parts.suggestion}</p>`
+                ].join('');
+            } else {
+                evaluationTextEl.textContent = [
+                    parts.overview,
+                    parts.pass,
+                    parts.dispersion
+                ].join('\n');
+            }
+        }
+        // 生成新一轮评语并缓存（供分析与刷新按钮调用）
+        function regenerateEvaluationParts() {
+            if (!currentDimensions) return;
+            const prev = currentEvalParts;
+            let parts = buildEvaluation(currentDimensions, refreshSalt);
+            let tries = 0;
+            // 如果与上一轮完全相同，则换一个 salt 再试
+            while (prev && hasSameContent(parts, prev) && tries < 10) {
+                refreshSalt++;
+                parts = buildEvaluation(currentDimensions, refreshSalt);
+                tries++;
+            }
+            currentEvalParts = parts;
+        }
+        function updateRefreshBadge() {
+            refreshBadge.textContent = refreshSalt > 0 ? `已刷新 ${refreshSalt} 次` : '';
+        }
+        function analyzeScores() {
+            const scores = scoreInput.value.split('\n')
+                .map(line => line.trim())
+                .filter(line => line !== '' && !isNaN(Number(line)))
+                .map(Number)
+                .filter(s => s >= 0 && s <= 100);
+            if (scores.length === 0) {
+                currentDimensions = null;
+                currentEvalParts = null;
+                refreshSalt = 0;
+                updateResults(null);
+                evaluationTextEl.textContent = '请先输入成绩数据再进行分析。';
+                refreshEvaluationBtn.disabled = true;
+                updateRefreshBadge();
+                return;
+            }
+            currentDimensions = computeDimensions(scores);
+            refreshSalt = 0;
+            currentEvalParts = null;
+            updateResults(currentDimensions);
+            regenerateEvaluationParts();   // 用 salt=0 生成首轮评语
+            renderEvaluation();
+            updateRefreshBadge();
+            refreshEvaluationBtn.disabled = false;
+        }
+        function clearForm() {
+            scoreInput.value = '';
+            currentDimensions = null;
+            currentEvalParts = null;
+            refreshSalt = 0;
+            isDetailedEvaluation = false;
+            toggleEvaluationBtn.textContent = '显示详细评价';
+            updateResults(null);
+            evaluationTextEl.textContent = '';
+            refreshEvaluationBtn.disabled = true;
+            updateRefreshBadge();
+        }
+        // 切换简略/详细：仅改变渲染方式，不重新生成评语、不增加刷新次数
+        function toggleEvaluation() {
+            if (!currentDimensions) return;
+            isDetailedEvaluation = !isDetailedEvaluation;
+            toggleEvaluationBtn.textContent = isDetailedEvaluation ? '显示简略评价' : '显示详细评价';
+            renderEvaluation();
+        }
+        // 刷新：重新生成一轮评语（salt 递增）
+        function refreshEvaluation() {
+            if (!currentDimensions) return;
+            refreshSalt++;
+            regenerateEvaluationParts();
+            renderEvaluation();
+            updateRefreshBadge();
+        }
+        analyzeBtn.addEventListener('click', analyzeScores);
+        clearBtn.addEventListener('click', clearForm);
+        toggleEvaluationBtn.addEventListener('click', toggleEvaluation);
+        refreshEvaluationBtn.addEventListener('click', refreshEvaluation);
+        scoreInput.addEventListener('keydown', function (e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                analyzeScores();
+            }
+        });
+    </script>
+</body>
+
+</html>

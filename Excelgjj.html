@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Excel 工具集 · 数据清洗与匹配</title>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #4f6ef7;
+            --primary-light: #7b93fa;
+            --primary-dark: #3a56d4;
+            --bg: #f0f4fe;
+            --card-bg: #ffffff;
+            --shadow: 0 12px 40px rgba(79, 110, 247, 0.12);
+            --radius: 18px;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 30px 20px;
+            background-image: radial-gradient(ellipse at 10% 20%, rgba(79, 110, 247, 0.06) 0%, transparent 60%),
+                radial-gradient(ellipse at 90% 80%, rgba(79, 110, 247, 0.06) 0%, transparent 60%);
+        }
+        .container { max-width: 1440px; margin: 0 auto; }
+        .app-header { text-align: center; margin-bottom: 30px; padding: 20px 20px 10px; }
+        .app-header h1 {
+            font-size: 2.2rem; font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), #8b5cf6);
+            -webkit-background-clip: text;background-clip: text; display: inline-block; letter-spacing: -0.5px;
+        }
+        .app-header p { color: var(--text-light); font-size: 1rem; margin-top: 6px; }
+        .tabs {
+            display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px;
+            background: var(--card-bg); padding: 8px 16px; border-radius: var(--radius); box-shadow: var(--shadow);
+        }
+        .tab-btn {
+            padding: 10px 24px; border: none; background: transparent; font-weight: 600;
+            font-size: 0.95rem; color: var(--text-light); border-radius: 12px; cursor: pointer;
+            transition: var(--transition); font-family: inherit;
+        }
+        .tab-btn:hover { background: #eef3fe; color: var(--text); }
+        .tab-btn.active { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(79, 110, 247, 0.3); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+        @media (max-width: 820px) { .upload-grid { grid-template-columns: 1fr; } }
+        .upload-card {
+            background: var(--card-bg); border-radius: var(--radius); box-shadow: var(--shadow);
+            padding: 24px 24px 28px; transition: var(--transition); border: 2px dashed transparent; position: relative;
+        }
+        .upload-card .card-title {
+            font-weight: 600; font-size: 1.1rem; display: flex; align-items: center; gap: 10px; margin-bottom: 4px;
+        }
+        .upload-card .card-title .badge {
+            font-size: 0.7rem; background: var(--primary); color: #fff; border-radius: 30px; padding: 2px 12px; font-weight: 500;
+        }
+        .upload-card .card-sub { color: var(--text-light); font-size: 0.85rem; margin-bottom: 14px; }
+        .drop-zone {
+            border: 2px dashed var(--border); border-radius: 14px; padding: 30px 16px; text-align: center;
+            cursor: pointer; transition: var(--transition); background: #fafcff; position: relative;
+        }
+        .drop-zone:hover { border-color: var(--primary-light); background: #f5f8ff; }
+        .drop-zone.dragover { border-color: var(--primary); background: #eef3fe; }
+        .drop-zone .icon { font-size: 2.4rem; display: block; margin-bottom: 4px; }
+        .drop-zone .text { font-weight: 500; }
+        .drop-zone .hint { font-size: 0.8rem; color: var(--text-light); }
+        .drop-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+        .file-info {
+            display: none; align-items: center; gap: 14px; margin-top: 12px; padding: 10px 14px;
+            background: #f1f5f9; border-radius: 12px; font-size: 0.9rem;
+        }
+        .file-info.show { display: flex; }
+        .file-info .name { flex: 1; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .file-info .size { color: var(--text-light); font-size: 0.8rem; }
+        .file-info .remove {
+            color: var(--danger); cursor: pointer; font-weight: 600; padding: 4px 10px;
+            border-radius: 8px; background: transparent; border: none; font-size: 0.9rem; font-family: inherit;
+        }
+        .file-info .remove:hover { background: #fee2e2; }
+        .row-count { margin-top: 10px; font-size: 0.85rem; color: var(--text-light); display: none; }
+        .row-count.show { display: block; }
+        .sheet-selector { margin-top: 10px; display: none; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .sheet-selector.show { display: flex; }
+        .sheet-selector select {
+            padding: 6px 12px; border-radius: 10px; border: 1.5px solid var(--border);
+            background: #fafcff; font-size: 0.9rem;
+        }
+        .settings-section {
+            background: var(--card-bg); border-radius: var(--radius); box-shadow: var(--shadow);
+            padding: 24px 28px 28px; margin-bottom: 28px;
+        }
+        .settings-section .section-title {
+            font-weight: 600; font-size: 1.1rem; margin-bottom: 16px; display: flex; align-items: center; gap: 10px;
+        }
+        .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; }
+        @media (max-width: 720px) { .settings-grid { grid-template-columns: 1fr; } }
+        .setting-group label { display: block; font-weight: 500; font-size: 0.9rem; margin-bottom: 4px; }
+        .setting-group .desc { font-size: 0.8rem; color: var(--text-light); margin-bottom: 6px; }
+        .setting-group select,
+        .setting-group input[type="text"] {
+            width: 100%; padding: 8px 12px; border: 1.5px solid var(--border); border-radius: 10px;
+            font-size: 0.9rem; background: #fafcff; transition: var(--transition); color: var(--text);
+            font-family: inherit;
+        }
+        .setting-group select:focus,
+        .setting-group input:focus {
+            outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(79, 110, 247, 0.12);
+        }
+        .setting-group select:disabled { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; }
+        .setting-group select[multiple] { min-height: 100px; padding: 6px; }
+        .setting-group select[multiple] option { padding: 4px 10px; }
+        .setting-group select[multiple] option:checked { background: var(--primary); color: #fff; }
+        .btn {
+            display: inline-flex; align-items: center; gap: 8px; padding: 8px 24px; border: none;
+            border-radius: 10px; font-weight: 600; font-size: 0.9rem; cursor: pointer;
+            transition: var(--transition); text-decoration: none; font-family: inherit;
+        }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-dark); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(79, 110, 247, 0.3); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-success:hover:not(:disabled) { background: #16a34a; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(34, 197, 94, 0.3); }
+        .btn-success:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-outline { background: transparent; color: var(--text); border: 1.5px solid var(--border); }
+        .btn-outline:hover { background: #f1f5f9; }
+        .action-bar {
+            display: flex; gap: 14px; flex-wrap: wrap; margin-top: 20px; padding-top: 16px;
+            border-top: 1px solid var(--border); justify-content: center;
+        }
+        .preview-section, .result-section {
+            background: var(--card-bg); border-radius: var(--radius); box-shadow: var(--shadow);
+            padding: 20px 24px 24px; margin-bottom: 24px; overflow: hidden;
+        }
+        .section-header {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;
+        }
+        .section-header h3 {
+            font-weight: 600; font-size: 1.05rem; display: flex; align-items: center; gap: 8px;
+        }
+        .section-header h3 .count {
+            font-weight: 400; font-size: 0.8rem; color: var(--text-light);
+        }
+        .table-wrap {
+            overflow-x: auto; max-height: 340px; overflow-y: auto;
+            border-radius: 12px; border: 1px solid var(--border);
+        }
+        .table-wrap table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 500px; }
+        .table-wrap th {
+            background: #f8fafc; font-weight: 600; padding: 8px 12px; text-align: left;
+            border-bottom: 2px solid var(--border); position: sticky; top: 0; z-index: 2; white-space: nowrap;
+        }
+        .table-wrap td {
+            padding: 6px 12px; border-bottom: 1px solid #f1f5f9; max-width: 200px;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .table-wrap tr:hover td { background: #f8faff; }
+        .table-wrap .empty-msg { padding: 30px 16px; text-align: center; color: var(--text-light); font-size: 0.9rem; }
+        .result-section { display: none; }
+        .result-section.show { display: block; animation: fadeUp 0.3s ease; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        .match-stats {
+            margin-top: 10px; padding: 8px 16px; background: #f8fafc; border-radius: 12px;
+            font-size: 0.9rem; display: flex; gap: 24px; flex-wrap: wrap;
+        }
+        .match-stats .num { font-weight: 700; }
+        .match-stats .num.match { color: var(--success); }
+        .match-stats .num.unmatch { color: var(--danger); }
+        .status-badge { display: inline-block; padding: 2px 12px; border-radius: 30px; font-size: 0.7rem; font-weight: 600; }
+        .status-badge.loaded { background: #dcfce7; color: #166534; }
+        .status-badge.empty { background: #f1f5f9; color: #64748b; }
+        .toast {
+            position: fixed; bottom: 30px; right: 30px; background: #1e293b; color: #fff;
+            padding: 12px 24px; border-radius: 14px; font-weight: 500;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25); transform: translateY(80px); opacity: 0;
+            transition: var(--transition); z-index: 999; max-width: 420px;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        .toast.info { background: var(--primary); }
+        footer {
+            text-align: center; padding: 20px 0 8px; color: var(--text-light); font-size: 0.8rem;
+            border-top: 1px solid var(--border); margin-top: 12px;
+        }
+        @media (max-width: 600px) {
+            .app-header h1 { font-size: 1.6rem; }
+            .upload-card { padding: 16px; }
+            .preview-section, .settings-section, .result-section { padding: 14px; }
+            .drop-zone { padding: 20px 12px; }
+            .drop-zone .icon { font-size: 2rem; }
+            .btn { padding: 6px 16px; font-size: 0.8rem; }
+            .settings-grid { gap: 12px; }
+            .tabs { padding: 6px 10px; }
+            .tab-btn { padding: 6px 14px; font-size: 0.8rem; }
+        }
+        .table-wrap::-webkit-scrollbar { width: 6px; height: 6px; }
+        .table-wrap::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 8px; }
+        .table-wrap::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+        .table-wrap::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .checkbox-line {
+            display: flex; align-items: center; gap: 8px; cursor: pointer;
+            font-weight: 500; font-size: 0.9rem; margin: 0;
+        }
+        .checkbox-line input[type="checkbox"] { width: auto; margin: 0; cursor: pointer; }
+
+        /* ==================== 分组对照 ==================== */
+        .group-card {
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            margin-bottom: 14px;
+            overflow: hidden;
+            background: #fff;
+            transition: var(--transition);
+        }
+        .group-card:hover { box-shadow: 0 6px 20px rgba(79, 110, 247, 0.08); }
+        .group-card-header {
+            display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+            padding: 12px 18px;
+            background: linear-gradient(90deg, #f8fafc, #fff);
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            user-select: none;
+        }
+        .group-card-name {
+            font-weight: 700; font-size: 1rem; color: var(--text);
+            word-break: break-all;
+        }
+        .group-card .aliases {
+            font-size: 0.78rem; color: var(--text-light);
+            width: 100%; padding-left: 2px;
+        }
+        .group-card .caret-icon {
+            margin-left: auto; font-size: 0.75rem; color: var(--text-light);
+            transition: transform 0.2s;
+        }
+        .group-card.collapsed .group-card-body { display: none; }
+        .group-card.collapsed .caret-icon { transform: rotate(-90deg); }
+        .group-card-body {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+        }
+        @media (max-width: 820px) { .group-card-body { grid-template-columns: 1fr; } }
+        .group-col { padding: 12px 16px; min-width: 0; }
+        .group-col + .group-col { border-left: 1px solid var(--border); }
+        @media (max-width: 820px) {
+            .group-col + .group-col { border-left: none; border-top: 1px solid var(--border); }
+        }
+        .group-col-title {
+            font-weight: 600; font-size: 0.88rem; margin-bottom: 8px;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .group-col-title.green { color: var(--success); }
+        .group-col-title.red { color: var(--danger); }
+        .mini-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+        .mini-table th {
+            background: #f8fafc; font-weight: 600; padding: 5px 8px; text-align: left;
+            border-bottom: 1px solid var(--border); color: var(--text-light);
+            white-space: nowrap; font-size: 0.75rem;
+        }
+        .mini-table td {
+            padding: 5px 8px; border-bottom: 1px solid #f1f5f9;
+            word-break: break-all; vertical-align: top;
+        }
+        .mini-table tr:last-child td { border-bottom: none; }
+        .mini-table tr:hover td { background: #f8faff; }
+        .group-empty {
+            color: var(--text-light); font-size: 0.85rem;
+            padding: 10px 4px; font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header class="app-header">
+            <h1>🧰 Excel 工具集</h1>
+            <p>匹配合并 · 去重 · 分组对照 · 数据清洗 · 全部在浏览器本地完成</p>
+        </header>
+
+        <!-- Tabs -->
+        <div class="tabs" id="tabHeader">
+            <button class="tab-btn active" data-tab="tabMerge">🔗 匹配合并</button>
+            <button class="tab-btn" data-tab="tabDedup">🧹 去重</button>
+            <button class="tab-btn" data-tab="tabGroup">🏷️ 分组对照</button>
+            <button class="tab-btn" data-tab="tabClean">🧼 数据清洗</button>
+        </div>
+
+        <!-- ======================= TAB 1: 匹配合并 ======================= -->
+        <div class="tab-content active" id="tabMerge">
+            <div class="upload-grid">
+                <div class="upload-card" id="cardMain">
+                    <div class="card-title">📋 花名册 <span class="badge">主表</span></div>
+                    <div class="card-sub">目标表，将被补充数据</div>
+                    <div class="drop-zone" id="dropMain">
+                        <span class="icon">📁</span>
+                        <div class="text">点击或拖拽上传</div>
+                        <div class="hint">.xlsx / .xls</div>
+                        <input type="file" accept=".xlsx,.xls" id="fileMain" />
+                    </div>
+                    <div class="file-info" id="infoMain"><span class="name" id="nameMain">-</span><span class="size" id="sizeMain">-</span><button class="remove" id="removeMain">✕</button></div>
+                    <div class="row-count" id="rowCountMain">共 <strong>0</strong> 行</div>
+                    <div class="sheet-selector" id="sheetSelectorMain"><label>📄 工作表：</label><select id="sheetMain"></select></div>
+                </div>
+                <div class="upload-card" id="cardRef">
+                    <div class="card-title">📚 参考表 <span class="badge">数据源</span></div>
+                    <div class="card-sub">数据来源，提供补充列</div>
+                    <div class="drop-zone" id="dropRef">
+                        <span class="icon">📁</span>
+                        <div class="text">点击或拖拽上传</div>
+                        <div class="hint">.xlsx / .xls</div>
+                        <input type="file" accept=".xlsx,.xls" id="fileRef" />
+                    </div>
+                    <div class="file-info" id="infoRef"><span class="name" id="nameRef">-</span><span class="size" id="sizeRef">-</span><button class="remove" id="removeRef">✕</button></div>
+                    <div class="row-count" id="rowCountRef">共 <strong>0</strong> 行</div>
+                    <div class="sheet-selector" id="sheetSelectorRef"><label>📄 工作表：</label><select id="sheetRef"></select></div>
+                </div>
+            </div>
+            <div class="preview-section"><div class="section-header"><h3>📋 花名册预览 <span class="count" id="previewCountMain">(0)</span></h3><span class="status-badge empty" id="statusMain">未加载</span></div><div class="table-wrap" id="tableWrapMain"><div class="empty-msg">请上传文件</div></div></div>
+            <div class="preview-section"><div class="section-header"><h3>📚 参考表预览 <span class="count" id="previewCountRef">(0)</span></h3><span class="status-badge empty" id="statusRef">未加载</span></div><div class="table-wrap" id="tableWrapRef"><div class="empty-msg">请上传文件</div></div></div>
+            <div class="settings-section">
+                <div class="section-title">⚙️ 匹配设置</div>
+                <div class="settings-grid">
+                    <div class="setting-group"><label>🔑 花名册匹配列</label><select id="matchColMain" disabled><option value="">— 请先上传 —</option></select></div>
+                    <div class="setting-group"><label>🔑 参考表匹配列</label><select id="matchColRef" disabled><option value="">— 请先上传 —</option></select></div>
+                    <div class="setting-group" style="grid-column:1/-1;">
+                        <label>📥 从参考表抓取列 (Ctrl 多选)</label>
+                        <select id="fetchCols" multiple disabled></select>
+                        <div style="margin-top:6px;font-size:0.8rem;color:var(--text-light);">已选 <span id="fetchCount">0</span> 列（与主表同名的列会被自动忽略）</div>
+                    </div>
+                    <div class="setting-group" style="grid-column:1/-1;"><label>📍 插入位置</label><select id="insertPosition" disabled><option value="end">末尾</option></select></div>
+                    <div class="setting-group" style="grid-column:1/-1;">
+                        <label class="checkbox-line"><input type="checkbox" id="matchIgnoreCase" /> 匹配时忽略大小写与空格差异（推荐：身份证号 / 姓名匹配）</label>
+                    </div>
+                </div>
+                <div class="action-bar">
+                    <button class="btn btn-primary" id="btnMerge" disabled>🔗 执行合并</button>
+                    <button class="btn btn-outline" id="btnResetMerge">🔄 重置</button>
+                </div>
+            </div>
+            <div class="result-section" id="resultMerge">
+                <div class="section-header"><h3>✅ 合并结果 <span class="count" id="resultCountMerge">(0)</span></h3><button class="btn btn-success" id="btnExportMerge">📥 导出 Excel</button></div>
+                <div class="match-stats"><span>✅ 匹配：<span class="num match" id="matchOk">0</span></span><span>❌ 未匹配：<span class="num unmatch" id="matchFail">0</span></span><span>📊 总计：<span class="num" id="matchTotal">0</span></span></div>
+                <div class="table-wrap" id="tableWrapResultMerge" style="max-height:460px;"><div class="empty-msg">暂无结果</div></div>
+            </div>
+        </div>
+
+        <!-- ======================= TAB 2: 去重 ======================= -->
+        <div class="tab-content" id="tabDedup">
+            <div class="upload-grid">
+                <div class="upload-card" id="cardDedupMain">
+                    <div class="card-title">📋 主表 <span class="badge">必填</span></div>
+                    <div class="card-sub">需要进行去重的表格</div>
+                    <div class="drop-zone" id="dropDedupMain">
+                        <span class="icon">📁</span>
+                        <div class="text">点击或拖拽上传</div>
+                        <div class="hint">.xlsx / .xls</div>
+                        <input type="file" accept=".xlsx,.xls" id="fileDedupMain" />
+                    </div>
+                    <div class="file-info" id="infoDedupMain"><span class="name" id="nameDedupMain">-</span><span class="size" id="sizeDedupMain">-</span><button class="remove" id="removeDedupMain">✕</button></div>
+                    <div class="row-count" id="rowCountDedupMain">共 <strong>0</strong> 行</div>
+                    <div class="sheet-selector" id="sheetSelectorDedupMain"><label>📄 工作表：</label><select id="sheetDedupMain"></select></div>
+                </div>
+                <div class="upload-card" id="cardDedupRef">
+                    <div class="card-title">📚 副表 <span class="badge">可选</span></div>
+                    <div class="card-sub">仅"联动"模式需要</div>
+                    <div class="drop-zone" id="dropDedupRef">
+                        <span class="icon">📁</span>
+                        <div class="text">点击或拖拽上传（可选）</div>
+                        <div class="hint">.xlsx / .xls</div>
+                        <input type="file" accept=".xlsx,.xls" id="fileDedupRef" />
+                    </div>
+                    <div class="file-info" id="infoDedupRef"><span class="name" id="nameDedupRef">-</span><span class="size" id="sizeDedupRef">-</span><button class="remove" id="removeDedupRef">✕</button></div>
+                    <div class="row-count" id="rowCountDedupRef">共 <strong>0</strong> 行</div>
+                    <div class="sheet-selector" id="sheetSelectorDedupRef"><label>📄 工作表：</label><select id="sheetDedupRef"></select></div>
+                </div>
+            </div>
+            <div class="preview-section"><div class="section-header"><h3>主表预览 <span class="count" id="previewCountDedupMain">(0)</span></h3><span class="status-badge empty" id="statusDedupMain">未加载</span></div><div class="table-wrap" id="tableWrapDedupMain"><div class="empty-msg">请上传主表</div></div></div>
+            <div class="preview-section"><div class="section-header"><h3>副表预览 <span class="count" id="previewCountDedupRef">(0)</span></h3><span class="status-badge empty" id="statusDedupRef">未加载</span></div><div class="table-wrap" id="tableWrapDedupRef"><div class="empty-msg">未上传副表</div></div></div>
+            <div class="settings-section">
+                <div class="section-title">⚙️ 设置</div>
+                <div class="settings-grid">
+                    <div class="setting-group"><label>🔑 主表·依据列</label><select id="dedupColMain" disabled><option value="">— 请先上传主表 —</option></select></div>
+                    <div class="setting-group"><label>🔑 副表·关联列</label><select id="dedupColRef" disabled><option value="">— 请先上传副表 —</option></select></div>
+                    <div class="setting-group" style="grid-column:1/-1;">
+                        <label>📌 操作模式</label>
+                        <select id="dedupMode">
+                            <option value="keep_first">本表去重（保留第一条）</option>
+                            <option value="keep_last">本表去重（保留最后一条）</option>
+                            <option value="keep_duplicates">提取所有重复行（依据列值重复的全部保留）</option>
+                            <option value="intersect">联动：保留两表共有（交集）</option>
+                            <option value="diff">联动：保留主表有、副表无（差集）</option>
+                            <option value="union">联动：合并去重（并集）</option>
+                        </select>
+                        <div class="desc" style="margin-top:4px;">前 3 种模式仅需主表；联动模式需要主表和副表均上传。</div>
+                    </div>
+                </div>
+                <div class="action-bar">
+                    <button class="btn btn-primary" id="btnDedup" disabled>🧹 执行</button>
+                    <button class="btn btn-outline" id="btnResetDedup">🔄 重置</button>
+                </div>
+            </div>
+            <div class="result-section" id="resultDedup">
+                <div class="section-header"><h3>✅ 结果 <span class="count" id="resultCountDedup">(0)</span></h3><button class="btn btn-success" id="btnExportDedup">📥 导出 Excel</button></div>
+                <div class="match-stats"><span>📊 原行数：<span class="num" id="dedupOrig">0</span></span><span>✅ 结果行数：<span class="num match" id="dedupAfter">0</span></span><span>🗑️ 减少：<span class="num unmatch" id="dedupRemoved">0</span></span></div>
+                <div class="table-wrap" id="tableWrapResultDedup" style="max-height:460px;"><div class="empty-msg">暂无结果</div></div>
+            </div>
+        </div>
+
+        <!-- ======================= TAB 3: 分组对照 ======================= -->
+        <div class="tab-content" id="tabGroup">
+            <div class="upload-grid">
+                <div class="upload-card" id="cardGroupA">
+                    <div class="card-title">📋 表一 <span class="badge" id="badgeGroupA">未上传</span></div>
+                    <div class="card-sub">例：已报到名单 / 主名单</div>
+                    <div class="drop-zone" id="dropGroupA">
+                        <span class="icon">📁</span>
+                        <div class="text">点击或拖拽上传</div>
+                        <div class="hint">.xlsx / .xls</div>
+                        <input type="file" accept=".xlsx,.xls" id="fileGroupA" />
+                    </div>
+                    <div class="file-info" id="infoGroupA"><span class="name" id="nameGroupA">-</span><span class="size" id="sizeGroupA">-</span><button class="remove" id="removeGroupA">✕</button></div>
+                    <div class="row-count" id="rowCountGroupA">共 <strong>0</strong> 行</div>
+                    <div class="sheet-selector" id="sheetSelectorGroupA"><label>📄 工作表：</label><select id="sheetGroupA"></select></div>
+                </div>
+                <div class="upload-card" id="cardGroupB">
+                    <div class="card-title">📋 表二 <span class="badge" id="badgeGroupB">未上传</span></div>
+                    <div class="card-sub">例：未报到名单 / 对照名单</div>
+                    <div class="drop-zone" id="dropGroupB">
+                        <span class="icon">📁</span>
+                        <div class="text">点击或拖拽上传</div>
+                        <div class="hint">.xlsx / .xls</div>
+                        <input type="file" accept=".xlsx,.xls" id="fileGroupB" />
+                    </div>
+                    <div class="file-info" id="infoGroupB"><span class="name" id="nameGroupB">-</span><span class="size" id="sizeGroupB">-</span><button class="remove" id="removeGroupB">✕</button></div>
+                    <div class="row-count" id="rowCountGroupB">共 <strong>0</strong> 行</div>
+                    <div class="sheet-selector" id="sheetSelectorGroupB"><label>📄 工作表：</label><select id="sheetGroupB"></select></div>
+                </div>
+            </div>
+            <div class="preview-section"><div class="section-header"><h3>📋 表一预览 <span class="count" id="previewCountGroupA">(0)</span></h3><span class="status-badge empty" id="statusGroupA">未加载</span></div><div class="table-wrap" id="tableWrapGroupA"><div class="empty-msg">请上传文件</div></div></div>
+            <div class="preview-section"><div class="section-header"><h3>📋 表二预览 <span class="count" id="previewCountGroupB">(0)</span></h3><span class="status-badge empty" id="statusGroupB">未加载</span></div><div class="table-wrap" id="tableWrapGroupB"><div class="empty-msg">请上传文件</div></div></div>
+
+            <div class="settings-section">
+                <div class="section-title">⚙️ 对照设置</div>
+                <div class="settings-grid">
+                    <div class="setting-group">
+                        <label>🔑 表一·分组列</label>
+                        <select id="groupColA" disabled><option value="">— 请先上传 —</option></select>
+                    </div>
+                    <div class="setting-group">
+                        <label>🔑 表二·分组列</label>
+                        <select id="groupColB" disabled><option value="">— 请先上传 —</option></select>
+                    </div>
+                    <div class="setting-group">
+                        <label>📌 匹配强度</label>
+                        <select id="groupMatchMode">
+                            <option value="strict">严格 — 值完全一致</option>
+                            <option value="normal" selected>标准 — 忽略空格 / 括号 / 标点（推荐）</option>
+                            <option value="fuzzy">模糊 — 相似度 ≥ 85% 视为同组</option>
+                        </select>
+                        <div class="desc" style="margin-top:4px;">模糊模式可能把相近的值合并，建议导出后人工核对。</div>
+                    </div>
+                    <div class="setting-group" style="display:flex;align-items:flex-end;">
+                        <label class="checkbox-line">
+                            <input type="checkbox" id="groupOnlyBoth" checked /> 仅显示双方都有的分组
+                        </label>
+                    </div>
+                </div>
+                <div class="action-bar">
+                    <button class="btn btn-primary" id="btnGroupMatch" disabled>🔍 开始对照</button>
+                    <button class="btn btn-success" id="btnExportGroup" disabled>📥 下载结果</button>
+                    <button class="btn btn-outline" id="btnResetGroup">🔄 重置</button>
+                </div>
+            </div>
+
+            <div class="result-section" id="resultGroup">
+                <div class="section-header">
+                    <h3>✅ 对照结果 <span class="count" id="resultCountGroup">(0 组)</span></h3>
+                </div>
+                <div class="match-stats">
+                    <span>📋 表一：<span class="num" id="groupTotalA">0</span></span>
+                    <span>📋 表二：<span class="num" id="groupTotalB">0</span></span>
+                    <span>🏷️ 匹配分组：<span class="num" id="groupMatchedCnt">0</span></span>
+                    <span>🟢 同组表一：<span class="num match" id="groupAMatched">0</span></span>
+                    <span>🔴 同组表二：<span class="num unmatch" id="groupBMatched">0</span></span>
+                </div>
+                <div id="groupGroupsWrap" style="margin-top:16px;"></div>
+            </div>
+        </div>
+
+        <!-- ======================= TAB 4: 数据清洗 ======================= -->
+        <div class="tab-content" id="tabClean">
+            <div class="upload-grid">
+                <div class="upload-card" id="cardClean">
+                    <div class="card-title">📋 数据表 <span class="badge" id="badgeClean">未上传</span></div>
+                    <div class="card-sub">进行文本清洗</div>
+                    <div class="drop-zone" id="dropClean">
+                        <span class="icon">📁</span>
+                        <div class="text">点击或拖拽上传</div>
+                        <div class="hint">.xlsx / .xls</div>
+                        <input type="file" accept=".xlsx,.xls" id="fileClean" />
+                    </div>
+                    <div class="file-info" id="infoClean"><span class="name" id="nameClean">-</span><span class="size" id="sizeClean">-</span><button class="remove" id="removeClean">✕</button></div>
+                    <div class="row-count" id="rowCountClean">共 <strong>0</strong> 行</div>
+                    <div class="sheet-selector" id="sheetSelectorClean"><label>📄 工作表：</label><select id="sheetClean"></select></div>
+                </div>
+            </div>
+            <div class="preview-section"><div class="section-header"><h3>数据预览 <span class="count" id="previewCountClean">(0)</span></h3><span class="status-badge empty" id="statusClean">未加载</span></div><div class="table-wrap" id="tableWrapClean"><div class="empty-msg">请上传文件</div></div></div>
+            <div class="settings-section">
+                <div class="section-title">⚙️ 清洗设置</div>
+                <div class="settings-grid">
+                    <div class="setting-group"><label>📌 选择要清洗的列 (Ctrl 多选)</label><select id="cleanCols" multiple disabled></select><div style="margin-top:6px;font-size:0.8rem;color:var(--text-light);">已选 <span id="cleanCount">0</span> 列</div></div>
+                    <div class="setting-group"><label>🧽 清洗操作</label>
+                        <select id="cleanAction">
+                            <option value="trim">去除首尾空格</option>
+                            <option value="upper">转为大写</option>
+                            <option value="lower">转为小写</option>
+                            <option value="replace">替换文本</option>
+                        </select>
+                    </div>
+                    <div class="setting-group" id="cleanReplaceGroup" style="display:none;">
+                        <label>查找文本</label>
+                        <input type="text" id="cleanFind" placeholder="要查找的文本" />
+                        <label style="margin-top:8px;">替换为</label>
+                        <input type="text" id="cleanReplace" placeholder="替换为" />
+                    </div>
+                </div>
+                <div class="action-bar">
+                    <button class="btn btn-primary" id="btnClean" disabled>🧼 执行清洗</button>
+                    <button class="btn btn-outline" id="btnResetClean">🔄 重置</button>
+                </div>
+            </div>
+            <div class="result-section" id="resultClean">
+                <div class="section-header"><h3>✅ 清洗结果 <span class="count" id="resultCountClean">(0)</span></h3><button class="btn btn-success" id="btnExportClean">📥 导出 Excel</button></div>
+                <div class="table-wrap" id="tableWrapResultClean" style="max-height:460px;"><div class="empty-msg">暂无结果</div></div>
+            </div>
+        </div>
+
+        <footer>🧰 Excel 工具集 ©MJT · 所有数据仅在本地处理，不会上传至任何服务器</footer>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+<script>
+(function() {
+    'use strict';
+
+    /* ============================================================
+        TOAST
+       ============================================================ */
+    let toastTimer = null;
+    function showToast(msg, type) {
+        type = type || 'info';
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.className = 'toast ' + type + ' show';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+    }
+
+    /* ============================================================
+        UTILITIES
+       ============================================================ */
+    function formatFileSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+    function getCellValue(row, key) {
+        if (!row || key === undefined || key === null) return '';
+        const val = row[key];
+        return val !== undefined && val !== null ? String(val) : '';
+    }
+    function normalizeKey(k) {
+        return String(k === undefined || k === null ? '' : k).trim();
+    }
+    function makeMatchKey(v, ignoreCase) {
+        let s = String(v === undefined || v === null ? '' : v);
+        if (ignoreCase) s = s.replace(/\s+/g, '').toLowerCase();
+        else s = s.trim();
+        return s;
+    }
+    function findHeaderIndex(headers, label) {
+        if (!headers || !label) return -1;
+        const lbl = normalizeKey(label);
+        for (let i = 0; i < headers.length; i++) {
+            if (normalizeKey(headers[i]) === lbl) return i;
+        }
+        return -1;
+    }
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = String(str === undefined || str === null ? '' : str);
+        return div.innerHTML;
+    }
+    function readFile(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array', cellDates: false });
+                    const sheetNames = workbook.SheetNames;
+                    const sheetsData = {};
+                    for (const name of sheetNames) {
+                        const sheet = workbook.Sheets[name];
+                        sheetsData[name] = XLSX.utils.sheet_to_json(sheet, { defval: '', raw: false });
+                    }
+                    resolve({ workbook, sheetNames, sheetsData });
+                } catch (err) { reject(err); }
+            };
+            reader.onerror = () => reject(new Error('读取文件失败'));
+            reader.readAsArrayBuffer(file);
+        });
+    }
+    function renderTable(wrap, data, headers) {
+        if (!data || data.length === 0) {
+            wrap.innerHTML = '<div class="empty-msg">暂无数据</div>';
+            return;
+        }
+        const showHeaders = (headers && headers.length) ? headers : Object.keys(data[0] || {});
+        let html = '<table><thead><tr>';
+        for (const h of showHeaders) html += `<th>${escapeHtml(h)}</th>`;
+        html += '</tr></thead><tbody>';
+        const maxRows = Math.min(data.length, 100);
+        for (let i = 0; i < maxRows; i++) {
+            html += '<tr>';
+            for (const h of showHeaders) html += `<td>${escapeHtml(getCellValue(data[i], h))}</td>`;
+            html += '</tr>';
+        }
+        if (data.length > maxRows) {
+            html += `<tr><td colspan="${showHeaders.length}" style="text-align:center;color:var(--text-light);font-style:italic;">… 还有 ${data.length - maxRows} 行</td></tr>`;
+        }
+        html += '</tbody></table>';
+        wrap.innerHTML = html;
+    }
+
+    const KEY_PRIORITY = ['身份证号','身份证号码','身份证','证件号码','证件号','学号','工号','编号','编码','姓名','名字','名称','ID','id'];
+    function pickDefaultHeader(headers, preferredList) {
+        const list = (preferredList && preferredList.length) ? preferredList : KEY_PRIORITY;
+        const norm = s => String(s === undefined || s === null ? '' : s).trim().toLowerCase().replace(/\s+/g, '');
+        for (const p of list) {
+            const target = norm(p);
+            const found = headers.find(h => norm(h) === target);
+            if (found !== undefined) return found;
+        }
+        return headers[0];
+    }
+    function fillSelect(sel, headers, preferredList) {
+        if (!sel) return;
+        sel.innerHTML = '';
+        if (!headers || headers.length === 0) {
+            sel.appendChild(new Option('— 请先上传 —', ''));
+            sel.disabled = true;
+            return;
+        }
+        for (const h of headers) sel.appendChild(new Option(h, h));
+        sel.value = pickDefaultHeader(headers, preferredList);
+        sel.disabled = false;
+    }
+    function fillMultiSelect(sel, headers, selectAll) {
+        if (!sel) return;
+        sel.innerHTML = '';
+        if (!headers || headers.length === 0) { sel.disabled = true; return; }
+        for (const h of headers) {
+            const opt = new Option(h, h);
+            opt.selected = !!selectAll;
+            sel.appendChild(opt);
+        }
+        sel.disabled = false;
+    }
+
+    function exportSheet(data, headers, sheetName, fileName) {
+        if (!data || data.length === 0) { showToast('结果为空，无法导出', 'error'); return; }
+        try {
+            const wb = XLSX.utils.book_new();
+            const opts = (headers && headers.length) ? { header: headers } : {};
+            const ws = XLSX.utils.json_to_sheet(data, opts);
+            XLSX.utils.book_append_sheet(wb, ws, sheetName);
+            const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+            const blob = new Blob([wbout], { type: 'application/octet-stream' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('导出成功！', 'success');
+        } catch (e) { showToast('导出失败: ' + e.message, 'error'); }
+    }
+    function exportMultiSheet(sheets, fileName) {
+        try {
+            const wb = XLSX.utils.book_new();
+            for (const s of sheets) {
+                if (!s.data || !s.data.length) continue;
+                const opts = (s.headers && s.headers.length) ? { header: s.headers } : {};
+                const ws = XLSX.utils.json_to_sheet(s.data, opts);
+                XLSX.utils.book_append_sheet(wb, ws, s.name);
+            }
+            if (wb.SheetNames.length === 0) { showToast('无可导出的内容', 'error'); return; }
+            const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+            const blob = new Blob([wbout], { type: 'application/octet-stream' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('导出成功！', 'success');
+        } catch (e) { showToast('导出失败: ' + e.message, 'error'); }
+    }
+
+    /* ============================================================
+        TAB SWITCHING
+       ============================================================ */
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabContents = {
+        tabMerge: document.getElementById('tabMerge'),
+        tabDedup: document.getElementById('tabDedup'),
+        tabGroup: document.getElementById('tabGroup'),
+        tabClean: document.getElementById('tabClean')
+    };
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            tabBtns.forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            const target = this.dataset.tab;
+            Object.keys(tabContents).forEach(key => {
+                tabContents[key].classList.toggle('active', key === target);
+            });
+        });
+    });
+
+    /* ============================================================
+        GENERIC FILE HANDLER
+       ============================================================ */
+    function setupFileHandlers(config) {
+        const { fileInput, dropZone, info, name, size, remove, rowCount,
+                sheetSelect, sheetSelector, status, previewCount, tableWrap, onLoad } = config;
+        let currentFile = null, currentData = [], currentHeaders = [],
+            currentSheets = [], currentSheet = '', workbook = null, sheetsData = {};
+
+        function updateUI(file, data, headers, sheets, sheet, wb) {
+            if (file && data) {
+                info.classList.add('show');
+                name.textContent = file.name;
+                size.textContent = formatFileSize(file.size);
+                rowCount.classList.add('show');
+                rowCount.querySelector('strong').textContent = data.length;
+                status.textContent = '✅ 已加载 ' + data.length + ' 行';
+                status.className = 'status-badge loaded';
+                previewCount.textContent = '(' + data.length + ' 行)';
+                sheetSelect.innerHTML = '';
+                for (const s of sheets) {
+                    const opt = document.createElement('option');
+                    opt.value = s; opt.textContent = s;
+                    if (s === sheet) opt.selected = true;
+                    sheetSelect.appendChild(opt);
+                }
+                sheetSelector.classList.add('show');
+                renderTable(tableWrap, data, headers);
+                currentFile = file; currentData = data; currentHeaders = headers;
+                currentSheets = sheets; currentSheet = sheet; workbook = wb;
+                if (onLoad) onLoad(data, headers, sheet);
+            } else {
+                info.classList.remove('show');
+                rowCount.classList.remove('show');
+                status.textContent = '未加载';
+                status.className = 'status-badge empty';
+                previewCount.textContent = '(0 行)';
+                sheetSelector.classList.remove('show');
+                tableWrap.innerHTML = '<div class="empty-msg">请上传文件</div>';
+                currentFile = null; currentData = []; currentHeaders = [];
+                currentSheets = []; currentSheet = ''; workbook = null; sheetsData = {};
+                if (onLoad) onLoad([], [], '');
+            }
+        }
+
+        async function handleFile(file) {
+            if (!file) return;
+            try {
+                const result = await readFile(file);
+                const firstSheet = result.sheetNames[0] || '';
+                if (!firstSheet) { showToast('文件没有工作表', 'error'); return; }
+                sheetsData = result.sheetsData;
+                const data = sheetsData[firstSheet] || [];
+                const headers = data.length > 0 ? Object.keys(data[0]) : [];
+                updateUI(file, data, headers, result.sheetNames, firstSheet, result.workbook);
+                showToast(`✅ 加载成功：${file.name}（${data.length} 行）`, 'success');
+            } catch (err) { showToast('❌ 解析失败：' + err.message, 'error'); }
+        }
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) handleFile(e.target.files[0]);
+        });
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault(); dropZone.classList.add('dragover');
+        });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault(); dropZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                const f = files[0];
+                const ext = f.name.split('.').pop().toLowerCase();
+                if (ext === 'xlsx' || ext === 'xls') {
+                    const dt = new DataTransfer();
+                    dt.items.add(f);
+                    fileInput.files = dt.files;
+                    fileInput.dispatchEvent(new Event('change'));
+                } else { showToast('请上传 Excel 文件', 'error'); }
+            }
+        });
+        remove.addEventListener('click', () => {
+            fileInput.value = '';
+            updateUI(null, null, [], [], '', null);
+            showToast('已移除文件', 'info');
+        });
+        sheetSelect.addEventListener('change', function() {
+            const sheet = this.value;
+            if (workbook && sheetsData && sheet) {
+                const data = sheetsData[sheet] || [];
+                const headers = data.length > 0 ? Object.keys(data[0]) : [];
+                updateUI(currentFile, data, headers, currentSheets, sheet, workbook);
+            }
+        });
+        function clear() { fileInput.value = ''; updateUI(null, null, [], [], '', null); }
+        return {
+            getData: () => currentData,
+            getHeaders: () => currentHeaders,
+            getSheet: () => currentSheet,
+            getWorkbook: () => workbook,
+            getSheetsData: () => sheetsData,
+            updateUI, handleFile, clear
+        };
+    }
+
+    /* ============================================================
+        MODULE 1: 匹配合并
+       ============================================================ */
+    function fillFetchCols(headers, matchCol) {
+        const sel = document.getElementById('fetchCols');
+        sel.innerHTML = '';
+        if (!headers || headers.length === 0) {
+            sel.disabled = true;
+            document.getElementById('fetchCount').textContent = '0';
+            return;
+        }
+        for (const h of headers) {
+            const opt = new Option(h, h);
+            opt.selected = (h !== matchCol);
+            sel.appendChild(opt);
+        }
+        sel.disabled = false;
+        document.getElementById('fetchCount').textContent = sel.selectedOptions.length;
+    }
+    function updateMergeInsertPos() {
+        const headers = mergeMain.getHeaders();
+        const sel = document.getElementById('insertPosition');
+        sel.innerHTML = '';
+        if (!headers.length) {
+            sel.appendChild(new Option('末尾', 'end'));
+            sel.disabled = true;
+            return;
+        }
+        for (let i = 0; i < headers.length; i++) {
+            const h = headers[i];
+            sel.appendChild(new Option('在 "' + h + '" 之前', 'before:' + i));
+            sel.appendChild(new Option('在 "' + h + '" 之后', 'after:' + i));
+        }
+        sel.appendChild(new Option('末尾', 'end'));
+        sel.value = 'end';
+        sel.disabled = false;
+    }
+    function refreshMergeState() {
+        const mainOk = mergeMain.getData().length > 0;
+        const refOk = mergeRef.getData().length > 0;
+        document.getElementById('btnMerge').disabled = !(mainOk && refOk);
+    }
+
+    const mergeMain = setupFileHandlers({
+        fileInput: document.getElementById('fileMain'),
+        dropZone: document.getElementById('dropMain'),
+        info: document.getElementById('infoMain'),
+        name: document.getElementById('nameMain'),
+        size: document.getElementById('sizeMain'),
+        remove: document.getElementById('removeMain'),
+        rowCount: document.getElementById('rowCountMain'),
+        sheetSelect: document.getElementById('sheetMain'),
+        sheetSelector: document.getElementById('sheetSelectorMain'),
+        status: document.getElementById('statusMain'),
+        previewCount: document.getElementById('previewCountMain'),
+        tableWrap: document.getElementById('tableWrapMain'),
+        onLoad: (data, headers) => {
+            fillSelect(document.getElementById('matchColMain'), headers);
+            updateMergeInsertPos();
+            refreshMergeState();
+        }
+    });
+    const mergeRef = setupFileHandlers({
+        fileInput: document.getElementById('fileRef'),
+        dropZone: document.getElementById('dropRef'),
+        info: document.getElementById('infoRef'),
+        name: document.getElementById('nameRef'),
+        size: document.getElementById('sizeRef'),
+        remove: document.getElementById('removeRef'),
+        rowCount: document.getElementById('rowCountRef'),
+        sheetSelect: document.getElementById('sheetRef'),
+        sheetSelector: document.getElementById('sheetSelectorRef'),
+        status: document.getElementById('statusRef'),
+        previewCount: document.getElementById('previewCountRef'),
+        tableWrap: document.getElementById('tableWrapRef'),
+        onLoad: (data, headers) => {
+            const refSel = document.getElementById('matchColRef');
+            fillSelect(refSel, headers);
+            fillFetchCols(headers, refSel.value);
+            refreshMergeState();
+        }
+    });
+    document.getElementById('matchColMain').addEventListener('change', function() {
+        const target = this.value;
+        const refSel = document.getElementById('matchColRef');
+        const has = Array.from(refSel.options).some(o => o.value === target);
+        if (target && has) {
+            refSel.value = target;
+            fillFetchCols(mergeRef.getHeaders(), target);
+        }
+    });
+    document.getElementById('matchColRef').addEventListener('change', function() {
+        fillFetchCols(mergeRef.getHeaders(), this.value);
+    });
+    document.getElementById('fetchCols').addEventListener('change', function() {
+        document.getElementById('fetchCount').textContent = this.selectedOptions.length;
+    });
+    document.getElementById('btnMerge').addEventListener('click', function() {
+        const mainData = mergeMain.getData();
+        const refData = mergeRef.getData();
+        if (!mainData.length || !refData.length) { showToast('请确保两个表格均已加载', 'error'); return; }
+        const mainHeaders = mergeMain.getHeaders();
+        const matchMain = document.getElementById('matchColMain').value;
+        const matchRef = document.getElementById('matchColRef').value;
+        let fetchCols = Array.from(document.getElementById('fetchCols').selectedOptions).map(o => o.value);
+        const insertPos = document.getElementById('insertPosition').value;
+        const ignoreCase = document.getElementById('matchIgnoreCase').checked;
+
+        if (!matchMain || !matchRef) { showToast('请选择匹配列', 'error'); return; }
+        if (fetchCols.length === 0) { showToast('请至少选择一列抓取', 'error'); return; }
+
+        const conflicts = fetchCols.filter(c => mainHeaders.some(h => normalizeKey(h) === normalizeKey(c)));
+        fetchCols = fetchCols.filter(c => !mainHeaders.some(h => normalizeKey(h) === normalizeKey(c)));
+        if (conflicts.length) showToast('已忽略与主表同名的列：' + conflicts.join('、'), 'info');
+        if (fetchCols.length === 0) { showToast('抓取列与主表全部重名', 'error'); return; }
+
+        const refMap = new Map();
+        for (const row of refData) {
+            const key = makeMatchKey(getCellValue(row, matchRef), ignoreCase);
+            if (key && !refMap.has(key)) refMap.set(key, row);
+        }
+        const resultData = [];
+        let matched = 0, unmatched = 0;
+        for (const row of mainData) {
+            const key = makeMatchKey(getCellValue(row, matchMain), ignoreCase);
+            const newRow = {};
+            for (const h of mainHeaders) newRow[h] = getCellValue(row, h);
+            if (key && refMap.has(key)) {
+                const refRow = refMap.get(key);
+                for (const fh of fetchCols) newRow[fh] = getCellValue(refRow, fh);
+                matched++;
+            } else {
+                for (const fh of fetchCols) newRow[fh] = '';
+                unmatched++;
+            }
+            resultData.push(newRow);
+        }
+        let finalHeaders = [...mainHeaders, ...fetchCols];
+        if (insertPos !== 'end') {
+            const parts = insertPos.split(':');
+            const posType = parts[0];
+            const idx = parseInt(parts[1], 10);
+            if (posType === 'before' && idx >= 0 && idx < mainHeaders.length) {
+                finalHeaders = [...mainHeaders.slice(0, idx), ...fetchCols, ...mainHeaders.slice(idx)];
+            } else if (posType === 'after' && idx >= 0 && idx < mainHeaders.length) {
+                finalHeaders = [...mainHeaders.slice(0, idx + 1), ...fetchCols, ...mainHeaders.slice(idx + 1)];
+            }
+        }
+        const finalData = resultData.map(row => {
+            const newRow = {};
+            for (const h of finalHeaders) newRow[h] = row[h] !== undefined ? row[h] : '';
+            return newRow;
+        });
+        renderTable(document.getElementById('tableWrapResultMerge'), finalData, finalHeaders);
+        document.getElementById('resultMerge').classList.add('show');
+        document.getElementById('resultCountMerge').textContent = '(' + finalData.length + ' 行)';
+        document.getElementById('matchOk').textContent = matched;
+        document.getElementById('matchFail').textContent = unmatched;
+        document.getElementById('matchTotal').textContent = finalData.length;
+        window._mergeResult = { data: finalData, headers: finalHeaders };
+        showToast(`合并完成！匹配 ${matched} 行，未匹配 ${unmatched} 行`, 'success');
+    });
+    document.getElementById('btnExportMerge').addEventListener('click', function() {
+        if (!window._mergeResult) { showToast('没有可导出的结果', 'error'); return; }
+        exportSheet(window._mergeResult.data, window._mergeResult.headers, '合并结果', '合并结果.xlsx');
+    });
+    document.getElementById('btnResetMerge').addEventListener('click', function() {
+        mergeMain.clear(); mergeRef.clear();
+        document.getElementById('resultMerge').classList.remove('show');
+        window._mergeResult = null;
+        showToast('已重置', 'info');
+    });
+
+    /* ============================================================
+        MODULE 2: 去重（含提取重复行）
+       ============================================================ */
+    const dedupMain = setupFileHandlers({
+        fileInput: document.getElementById('fileDedupMain'),
+        dropZone: document.getElementById('dropDedupMain'),
+        info: document.getElementById('infoDedupMain'),
+        name: document.getElementById('nameDedupMain'),
+        size: document.getElementById('sizeDedupMain'),
+        remove: document.getElementById('removeDedupMain'),
+        rowCount: document.getElementById('rowCountDedupMain'),
+        sheetSelect: document.getElementById('sheetDedupMain'),
+        sheetSelector: document.getElementById('sheetSelectorDedupMain'),
+        status: document.getElementById('statusDedupMain'),
+        previewCount: document.getElementById('previewCountDedupMain'),
+        tableWrap: document.getElementById('tableWrapDedupMain'),
+        onLoad: (data, headers) => {
+            fillSelect(document.getElementById('dedupColMain'), headers);
+            document.getElementById('btnDedup').disabled = !(data.length > 0);
+        }
+    });
+    const dedupRef = setupFileHandlers({
+        fileInput: document.getElementById('fileDedupRef'),
+        dropZone: document.getElementById('dropDedupRef'),
+        info: document.getElementById('infoDedupRef'),
+        name: document.getElementById('nameDedupRef'),
+        size: document.getElementById('sizeDedupRef'),
+        remove: document.getElementById('removeDedupRef'),
+        rowCount: document.getElementById('rowCountDedupRef'),
+        sheetSelect: document.getElementById('sheetDedupRef'),
+        sheetSelector: document.getElementById('sheetSelectorDedupRef'),
+        status: document.getElementById('statusDedupRef'),
+        previewCount: document.getElementById('previewCountDedupRef'),
+        tableWrap: document.getElementById('tableWrapDedupRef'),
+        onLoad: (data, headers) => {
+            fillSelect(document.getElementById('dedupColRef'), headers);
+        }
+    });
+    document.getElementById('btnDedup').addEventListener('click', function() {
+        const mainData = dedupMain.getData();
+        if (!mainData.length) { showToast('请上传主表', 'error'); return; }
+        const colMain = document.getElementById('dedupColMain').value;
+        if (!colMain) { showToast('请选择依据列', 'error'); return; }
+        const mode = document.getElementById('dedupMode').value;
+        const refData = dedupRef.getData();
+        const colRef = document.getElementById('dedupColRef').value;
+        let resultData = [];
+        const origCount = mainData.length;
+
+        if (mode === 'keep_first' || mode === 'keep_last') {
+            const seen = new Map();
+            const keepLast = mode === 'keep_last';
+            let emptyIdx = 0;
+            for (const row of mainData) {
+                const key = normalizeKey(getCellValue(row, colMain));
+                if (key) {
+                    if (keepLast) seen.set(key, row);
+                    else if (!seen.has(key)) seen.set(key, row);
+                } else {
+                    seen.set('__empty__' + (emptyIdx++), row);
+                }
+            }
+            resultData = Array.from(seen.values());
+        } else if (mode === 'keep_duplicates') {
+            const countMap = new Map();
+            for (const row of mainData) {
+                const key = normalizeKey(getCellValue(row, colMain));
+                if (key) countMap.set(key, (countMap.get(key) || 0) + 1);
+            }
+            for (const row of mainData) {
+                const key = normalizeKey(getCellValue(row, colMain));
+                if (key && countMap.get(key) > 1) resultData.push(row);
+            }
+        } else {
+            if (!refData.length) { showToast('联动模式需要上传副表', 'error'); return; }
+            if (!colRef) { showToast('请选择副表关联列', 'error'); return; }
+            const refSet = new Set();
+            for (const row of refData) {
+                const key = normalizeKey(getCellValue(row, colRef));
+                if (key) refSet.add(key);
+            }
+            if (mode === 'intersect') {
+                for (const row of mainData) {
+                    const key = normalizeKey(getCellValue(row, colMain));
+                    if (key && refSet.has(key)) resultData.push(row);
+                }
+            } else if (mode === 'diff') {
+                for (const row of mainData) {
+                    const key = normalizeKey(getCellValue(row, colMain));
+                    if (key && !refSet.has(key)) resultData.push(row);
+                }
+            } else if (mode === 'union') {
+                const mainMap = new Map();
+                for (const row of mainData) {
+                    const key = normalizeKey(getCellValue(row, colMain));
+                    if (key && !mainMap.has(key)) mainMap.set(key, row);
+                }
+                const mainHeaders = dedupMain.getHeaders();
+                const extraRows = [];
+                const extraSeen = new Set();
+                for (const row of refData) {
+                    const key = normalizeKey(getCellValue(row, colRef));
+                    if (!key || mainMap.has(key) || extraSeen.has(key)) continue;
+                    extraSeen.add(key);
+                    const newRow = {};
+                    for (const h of mainHeaders) newRow[h] = getCellValue(row, h);
+                    extraRows.push(newRow);
+                }
+                resultData = [...mainMap.values(), ...extraRows];
+            }
+        }
+        const afterCount = resultData.length;
+        const removed = origCount - afterCount;
+        const headers = dedupMain.getHeaders();
+        renderTable(document.getElementById('tableWrapResultDedup'), resultData, headers);
+        document.getElementById('resultDedup').classList.add('show');
+        document.getElementById('resultCountDedup').textContent = '(' + resultData.length + ' 行)';
+        document.getElementById('dedupOrig').textContent = origCount;
+        document.getElementById('dedupAfter').textContent = afterCount;
+        document.getElementById('dedupRemoved').textContent = removed;
+        window._dedupResult = { data: resultData, headers };
+        showToast(`完成！原始 ${origCount} 行，结果 ${afterCount} 行`, 'success');
+    });
+    document.getElementById('btnExportDedup').addEventListener('click', function() {
+        if (!window._dedupResult) { showToast('没有可导出的结果', 'error'); return; }
+        exportSheet(window._dedupResult.data, window._dedupResult.headers, '去重结果', '去重结果.xlsx');
+    });
+    document.getElementById('btnResetDedup').addEventListener('click', function() {
+        dedupMain.clear(); dedupRef.clear();
+        document.getElementById('resultDedup').classList.remove('show');
+        window._dedupResult = null;
+        showToast('已重置', 'info');
+    });
+
+    /* ============================================================
+        MODULE 3: 分组对照
+       ============================================================ */
+    function toHalfWidth(s) {
+        return String(s === undefined || s === null ? '' : s)
+            .replace(/[\uFF01-\uFF5E]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+            .replace(/\u3000/g, ' ');
+    }
+    function normStrictGroup(s) {
+        return toHalfWidth(s).replace(/\s+/g, '').toUpperCase();
+    }
+    function normNormalGroup(s) {
+        let t = toHalfWidth(s);
+        t = t.replace(/[（(【\[][^）)】\]]*[）)】\]]/g, '');
+        t = t.replace(/[\s\-—_·.,，。、;；:：'"“”‘’!！?？/\\|]/g, '');
+        return t.toUpperCase();
+    }
+    const CN_NUM_MAP = { '零':'0','一':'1','二':'2','三':'3','四':'4','五':'5','六':'6','七':'7','八':'8','九':'9','十':'10' };
+    function digitSeqOf(s) {
+        const m = String(s).match(/[0-9]+|[零一二三四五六七八九十]/g) || [];
+        return m.map(x => CN_NUM_MAP[x] !== undefined ? CN_NUM_MAP[x] : x).join(',');
+    }
+    function levenshteinDist(a, b) {
+        if (a === b) return 0;
+        if (!a.length) return b.length;
+        if (!b.length) return a.length;
+        let prev = new Array(b.length + 1);
+        for (let j = 0; j <= b.length; j++) prev[j] = j;
+        for (let i = 1; i <= a.length; i++) {
+            const cur = [i];
+            for (let j = 1; j <= b.length; j++) {
+                const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+                cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+            }
+            prev = cur;
+        }
+        return prev[b.length];
+    }
+    function similarityOf(a, b) {
+        const maxLen = Math.max(a.length, b.length);
+        if (maxLen === 0) return 1;
+        if (Math.abs(a.length - b.length) / maxLen > 0.35) return 0;
+        return 1 - levenshteinDist(a, b) / maxLen;
+    }
+    function pickGroupColumn(headers) {
+        const norm = s => String(s === undefined || s === null ? '' : s).replace(/\s+/g, '');
+        const exact = ['毕业学校','毕业院校','学校名称','院校名称','毕业院校名称',
+            '毕业学校名称','原毕业学校','公司名称','单位名称','部门','分组','类别','班级'];
+        for (const e of exact) {
+            const found = headers.find(h => norm(h) === e);
+            if (found) return found;
+        }
+        for (const e of exact) {
+            const found = headers.find(h => norm(h).includes(e));
+            if (found) return found;
+        }
+        return headers[0] || '';
+    }
+
+    let groupResult = null;
+
+    function refreshGroupState() {
+        const ok = groupA.getData().length > 0 && groupB.getData().length > 0;
+        document.getElementById('btnGroupMatch').disabled = !ok;
+    }
+
+    const groupA = setupFileHandlers({
+        fileInput: document.getElementById('fileGroupA'),
+        dropZone: document.getElementById('dropGroupA'),
+        info: document.getElementById('infoGroupA'),
+        name: document.getElementById('nameGroupA'),
+        size: document.getElementById('sizeGroupA'),
+        remove: document.getElementById('removeGroupA'),
+        rowCount: document.getElementById('rowCountGroupA'),
+        sheetSelect: document.getElementById('sheetGroupA'),
+        sheetSelector: document.getElementById('sheetSelectorGroupA'),
+        status: document.getElementById('statusGroupA'),
+        previewCount: document.getElementById('previewCountGroupA'),
+        tableWrap: document.getElementById('tableWrapGroupA'),
+        onLoad: (data, headers) => {
+            const sel = document.getElementById('groupColA');
+            sel.innerHTML = '';
+            if (headers.length) {
+                for (const h of headers) sel.appendChild(new Option(h, h));
+                sel.value = pickGroupColumn(headers);
+                sel.disabled = false;
+            } else {
+                sel.appendChild(new Option('— 请先上传 —', ''));
+                sel.disabled = true;
+            }
+            refreshGroupState();
+        }
+    });
+    const groupB = setupFileHandlers({
+        fileInput: document.getElementById('fileGroupB'),
+        dropZone: document.getElementById('dropGroupB'),
+        info: document.getElementById('infoGroupB'),
+        name: document.getElementById('nameGroupB'),
+        size: document.getElementById('sizeGroupB'),
+        remove: document.getElementById('removeGroupB'),
+        rowCount: document.getElementById('rowCountGroupB'),
+        sheetSelect: document.getElementById('sheetGroupB'),
+        sheetSelector: document.getElementById('sheetSelectorGroupB'),
+        status: document.getElementById('statusGroupB'),
+        previewCount: document.getElementById('previewCountGroupB'),
+        tableWrap: document.getElementById('tableWrapGroupB'),
+        onLoad: (data, headers) => {
+            const sel = document.getElementById('groupColB');
+            sel.innerHTML = '';
+            if (headers.length) {
+                for (const h of headers) sel.appendChild(new Option(h, h));
+                sel.value = pickGroupColumn(headers);
+                sel.disabled = false;
+            } else {
+                sel.appendChild(new Option('— 请先上传 —', ''));
+                sel.disabled = true;
+            }
+            refreshGroupState();
+        }
+    });
+
+    function buildGroups() {
+        const mode = document.getElementById('groupMatchMode').value;
+        const aData = groupA.getData();
+        const bData = groupB.getData();
+        const colA = document.getElementById('groupColA').value;
+        const colB = document.getElementById('groupColB').value;
+
+        const items = [];
+        aData.forEach(r => items.push({ side: 'A', row: r, val: getCellValue(r, colA) }));
+        bData.forEach(r => items.push({ side: 'B', row: r, val: getCellValue(r, colB) }));
+
+        const keyFn = (mode === 'strict') ? normStrictGroup : normNormalGroup;
+        items.forEach(it => { it._key = keyFn(it.val); });
+
+        if (mode === 'fuzzy') {
+            const keys = [...new Set(items.map(i => i._key).filter(Boolean))];
+            const parent = keys.map((_, i) => i);
+            const find = x => parent[x] === x ? x : (parent[x] = find(parent[x]));
+            const union = (a, b) => { a = find(a); b = find(b); if (a !== b) parent[a] = b; };
+            for (let i = 0; i < keys.length; i++) {
+                for (let j = i + 1; j < keys.length; j++) {
+                    if (digitSeqOf(keys[i]) !== digitSeqOf(keys[j])) continue;
+                    if (similarityOf(keys[i], keys[j]) >= 0.85) union(i, j);
+                }
+            }
+            const rootToKeys = new Map();
+            keys.forEach((k, i) => {
+                const root = find(i);
+                if (!rootToKeys.has(root)) rootToKeys.set(root, []);
+                rootToKeys.get(root).push(k);
+            });
+            const keyToGid = new Map();
+            let gid = 0;
+            for (const ks of rootToKeys.values()) {
+                ks.forEach(k => keyToGid.set(k, gid));
+                gid++;
+            }
+            items.forEach(it => { it._gid = it._key ? keyToGid.get(it._key) : -1; });
+        } else {
+            const keyToGid = new Map();
+            let gid = 0;
+            items.forEach(it => {
+                if (!it._key) { it._gid = -1; return; }
+                if (!keyToGid.has(it._key)) keyToGid.set(it._key, gid++);
+                it._gid = keyToGid.get(it._key);
+            });
+        }
+
+        const groupMap = new Map();
+        items.forEach(it => {
+            if (it._gid < 0) return;
+            if (!groupMap.has(it._gid)) {
+                groupMap.set(it._gid, { id: it._gid, A: [], B: [], nameCount: {} });
+            }
+            const g = groupMap.get(it._gid);
+            (it.side === 'A' ? g.A : g.B).push(it.row);
+            const dn = (it.val || '').trim() || '(值缺失)';
+            g.nameCount[dn] = (g.nameCount[dn] || 0) + 1;
+        });
+
+        const groups = [...groupMap.values()].map(g => {
+            let best = '', bestN = -1;
+            for (const [n, c] of Object.entries(g.nameCount)) {
+                if (c > bestN) { bestN = c; best = n; }
+            }
+            g.displayName = best;
+            g.aliases = Object.keys(g.nameCount).filter(n => n !== best);
+            return g;
+        });
+        groups.sort((a, b) =>
+            (b.B.length - a.B.length) ||
+            (b.A.length - a.A.length) ||
+            a.displayName.localeCompare(b.displayName, 'zh')
+        );
+        return groups;
+    }
+
+    function renderGroupResults() {
+        if (!groupResult) return;
+        const groups = groupResult.groups;
+        const visible = groups.filter(g => {
+            if (document.getElementById('groupOnlyBoth').checked) {
+                return g.A.length > 0 && g.B.length > 0;
+            }
+            return (g.A.length + g.B.length) > 0;
+        });
+
+        const totalA = groupA.getData().length;
+        const totalB = groupB.getData().length;
+        const matchedGroups = groups.filter(g => g.A.length && g.B.length);
+        const aMatched = matchedGroups.reduce((s, g) => s + g.A.length, 0);
+        const bMatched = matchedGroups.reduce((s, g) => s + g.B.length, 0);
+
+        document.getElementById('groupTotalA').textContent = totalA;
+        document.getElementById('groupTotalB').textContent = totalB;
+        document.getElementById('groupMatchedCnt').textContent = matchedGroups.length;
+        document.getElementById('groupAMatched').textContent = aMatched;
+        document.getElementById('groupBMatched').textContent = bMatched;
+        document.getElementById('resultCountGroup').textContent = '(' + visible.length + ' 组)';
+
+        const wrap = document.getElementById('groupGroupsWrap');
+        if (!visible.length) {
+            wrap.innerHTML = '<div class="empty-msg" style="padding:30px;text-align:center;color:var(--text-light);">没有找到符合条件的分组<br><span style="font-size:0.85rem;">可尝试切换「匹配强度」为「模糊」，或取消勾选「仅显示双方都有的分组」</span></div>';
+            return;
+        }
+
+        const headersA = groupA.getHeaders();
+        const headersB = groupB.getHeaders();
+
+        wrap.innerHTML = visible.map((g, i) => `
+            <div class="group-card">
+                <div class="group-card-header" onclick="this.parentNode.classList.toggle('collapsed')">
+                    <span class="group-card-name">${escapeHtml(g.displayName)}</span>
+                    <span class="pill red" style="font-size:0.75rem;font-weight:600;padding:2px 10px;border-radius:20px;background:#fee2e2;color:#b91c1c;">表二 ${g.B.length}</span>
+                    <span class="pill green" style="font-size:0.75rem;font-weight:600;padding:2px 10px;border-radius:20px;background:#dcfce7;color:#15803d;">表一 ${g.A.length}</span>
+                    <span class="caret-icon">▼</span>
+                    ${g.aliases.length ? `<div class="aliases">其他写法：${g.aliases.map(escapeHtml).join(' / ')}</div>` : ''}
+                </div>
+                <div class="group-card-body">
+                    <div class="group-col">
+                        <div class="group-col-title green">● 表一记录（${g.A.length}）</div>
+                        ${renderMiniTable(g.A, headersA)}
+                    </div>
+                    <div class="group-col">
+                        <div class="group-col-title red">● 表二记录（${g.B.length}）</div>
+                        ${renderMiniTable(g.B, headersB)}
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function renderMiniTable(rows, headers) {
+        if (!rows.length) return '<div class="group-empty">— 无 —</div>';
+        if (!headers.length) headers = Object.keys(rows[0] || {});
+        let html = '<table class="mini-table"><thead><tr>';
+        for (const h of headers) html += `<th>${escapeHtml(h)}</th>`;
+        html += '</tr></thead><tbody>';
+        for (const r of rows) {
+            html += '<tr>';
+            for (const h of headers) html += `<td>${escapeHtml(getCellValue(r, h))}</td>`;
+            html += '</tr>';
+        }
+        html += '</tbody></table>';
+        return html;
+    }
+
+    document.getElementById('btnGroupMatch').addEventListener('click', function() {
+        const aData = groupA.getData();
+        const bData = groupB.getData();
+        if (!aData.length || !bData.length) { showToast('请确保两个表格均已加载', 'error'); return; }
+        const colA = document.getElementById('groupColA').value;
+        const colB = document.getElementById('groupColB').value;
+        if (!colA || !colB) { showToast('请选择分组列', 'error'); return; }
+
+        const groups = buildGroups();
+        groupResult = { groups };
+        renderGroupResults();
+        document.getElementById('resultGroup').classList.add('show');
+        document.getElementById('btnExportGroup').disabled = false;
+        showToast(`对照完成！共 ${groups.length} 个分组`, 'success');
+    });
+
+    document.getElementById('groupOnlyBoth').addEventListener('change', () => {
+        if (groupResult) renderGroupResults();
+    });
+    document.getElementById('groupMatchMode').addEventListener('change', () => {
+        if (groupResult) {
+            groupResult.groups = buildGroups();
+            renderGroupResults();
+        }
+    });
+
+    document.getElementById('btnExportGroup').addEventListener('click', function() {
+        if (!groupResult) { showToast('没有可导出的结果', 'error'); return; }
+        const groups = groupResult.groups;
+        const headersA = groupA.getHeaders();
+        const headersB = groupB.getHeaders();
+        const allHeaders = [...headersA];
+        for (const h of headersB) if (!allHeaders.includes(h)) allHeaders.push(h);
+
+        // Sheet1: 明细
+        const detail = [];
+        for (const g of groups) {
+            g.A.forEach(r => {
+                const row = { '分组名称': g.displayName, '表别': '表一' };
+                for (const h of allHeaders) row[h] = getCellValue(r, h);
+                detail.push(row);
+            });
+            g.B.forEach(r => {
+                const row = { '分组名称': g.displayName, '表别': '表二' };
+                for (const h of allHeaders) row[h] = getCellValue(r, h);
+                detail.push(row);
+            });
+        }
+        const detailHeaders = ['分组名称', '表别', ...allHeaders];
+
+        // Sheet2: 汇总
+        const summary = groups.map(g => ({
+            '分组名称': g.displayName,
+            '表一数量': g.A.length,
+            '表二数量': g.B.length,
+            '表一记录': g.A.map(r => r['姓名'] || r['名称'] || '').filter(Boolean).join('、'),
+            '表二记录': g.B.map(r => r['姓名'] || r['名称'] || '').filter(Boolean).join('、')
+        }));
+
+        // Sheet3: 无匹配的分组（只有一侧）
+        const lonely = groups.filter(g => (g.A.length && !g.B.length) || (g.B.length && !g.A.length));
+        const lonelyData = [];
+        for (const g of lonely) {
+            if (g.A.length) g.A.forEach(r => lonelyData.push({ '分组名称': g.displayName, '表别': '表一', '说明': '表二无此分组' }));
+            if (g.B.length) g.B.forEach(r => lonelyData.push({ '分组名称': g.displayName, '表别': '表二', '说明': '表一无此分组' }));
+        }
+
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const fn = `分组对照结果_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.xlsx`;
+
+        const sheets = [
+            { name: '对照明细', data: detail, headers: detailHeaders },
+            { name: '分组汇总', data: summary, headers: ['分组名称','表一数量','表二数量','表一记录','表二记录'] }
+        ];
+        if (lonelyData.length) {
+            sheets.push({ name: '单侧分组', data: lonelyData, headers: ['分组名称','表别','说明'] });
+        }
+        exportMultiSheet(sheets, fn);
+    });
+
+    document.getElementById('btnResetGroup').addEventListener('click', function() {
+        groupA.clear(); groupB.clear();
+        groupResult = null;
+        document.getElementById('resultGroup').classList.remove('show');
+        document.getElementById('btnExportGroup').disabled = true;
+        showToast('已重置', 'info');
+    });
+
+    /* ============================================================
+        MODULE 4: 数据清洗
+       ============================================================ */
+    const clean = setupFileHandlers({
+        fileInput: document.getElementById('fileClean'),
+        dropZone: document.getElementById('dropClean'),
+        info: document.getElementById('infoClean'),
+        name: document.getElementById('nameClean'),
+        size: document.getElementById('sizeClean'),
+        remove: document.getElementById('removeClean'),
+        rowCount: document.getElementById('rowCountClean'),
+        sheetSelect: document.getElementById('sheetClean'),
+        sheetSelector: document.getElementById('sheetSelectorClean'),
+        status: document.getElementById('statusClean'),
+        previewCount: document.getElementById('previewCountClean'),
+        tableWrap: document.getElementById('tableWrapClean'),
+        onLoad: (data, headers) => {
+            fillMultiSelect(document.getElementById('cleanCols'), headers, false);
+            document.getElementById('cleanCount').textContent = '0';
+            document.getElementById('btnClean').disabled = !(data.length > 0);
+        }
+    });
+    document.getElementById('cleanCols').addEventListener('change', function() {
+        document.getElementById('cleanCount').textContent = this.selectedOptions.length;
+    });
+    document.getElementById('cleanAction').addEventListener('change', function() {
+        document.getElementById('cleanReplaceGroup').style.display =
+            this.value === 'replace' ? 'block' : 'none';
+    });
+    document.getElementById('btnClean').addEventListener('click', function() {
+        const data = clean.getData();
+        if (!data.length) { showToast('请上传数据表', 'error'); return; }
+        const cols = Array.from(document.getElementById('cleanCols').selectedOptions).map(o => o.value);
+        if (!cols.length) { showToast('请至少选择一列', 'error'); return; }
+        const action = document.getElementById('cleanAction').value;
+        let findText = '', replaceText = '';
+        if (action === 'replace') {
+            findText = document.getElementById('cleanFind').value;
+            replaceText = document.getElementById('cleanReplace').value;
+            if (!findText) { showToast('请输入查找文本', 'error'); return; }
+        }
+        const resultData = data.map(row => {
+            const newRow = { ...row };
+            for (const col of cols) {
+                const val = getCellValue(row, col);
+                if (action === 'trim') newRow[col] = val.trim();
+                else if (action === 'upper') newRow[col] = val.toUpperCase();
+                else if (action === 'lower') newRow[col] = val.toLowerCase();
+                else if (action === 'replace') newRow[col] = val.split(findText).join(replaceText);
+            }
+            return newRow;
+        });
+        const headers = clean.getHeaders();
+        renderTable(document.getElementById('tableWrapResultClean'), resultData, headers);
+        document.getElementById('resultClean').classList.add('show');
+        document.getElementById('resultCountClean').textContent = '(' + resultData.length + ' 行)';
+        window._cleanResult = { data: resultData, headers };
+        showToast(`清洗完成！共处理 ${resultData.length} 行`, 'success');
+    });
+    document.getElementById('btnExportClean').addEventListener('click', function() {
+        if (!window._cleanResult) { showToast('没有可导出的结果', 'error'); return; }
+        exportSheet(window._cleanResult.data, window._cleanResult.headers, '清洗结果', '清洗结果.xlsx');
+    });
+    document.getElementById('btnResetClean').addEventListener('click', function() {
+        clean.clear();
+        document.getElementById('resultClean').classList.remove('show');
+        document.getElementById('cleanCount').textContent = '0';
+        window._cleanResult = null;
+        showToast('已重置', 'info');
+    });
+
+    console.log('🧰 Excel 工具集 V2.2 已加载');
+})();
+</script>
+
+</body>
+</html>

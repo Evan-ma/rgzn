@@ -1,0 +1,3603 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>课表 JSON 编辑器</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --panel: #fff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-light: #eff6ff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --muted-light: #94a3b8;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --warning: #d97706;
+      --warning-light: #fef3c7;
+      --success: #059669;
+      --success-light: #d1fae5;
+      --header: #1e293b;
+      --header-dark: #0f172a;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      height: 100%
+    }
+
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      height: 100vh
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer
+    }
+
+    input,
+    select,
+    textarea {
+      font-family: inherit;
+      font-size: 14px
+    }
+
+    .topbar {
+      background: var(--header);
+      color: #fff;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap
+    }
+
+    .brand {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: .5px
+    }
+
+    .tools {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center
+    }
+
+    .tools .sep {
+      width: 1px;
+      height: 20px;
+      background: #475569;
+      margin: 0 4px
+    }
+
+    .btn {
+      padding: 6px 14px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, .1);
+      color: #fff;
+      transition: .15s
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, .2)
+    }
+
+    .btn:disabled {
+      opacity: .4;
+      cursor: not-allowed
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover)
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff
+    }
+
+    .btn-danger:hover {
+      background: #b91c1c
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text);
+      border-color: var(--border-strong)
+    }
+
+    .btn-ghost:hover {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary)
+    }
+
+    .btn.active {
+      background: var(--warning) !important;
+      color: #fff !important;
+      border-color: var(--warning) !important
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      overflow: hidden
+    }
+
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 12px 0
+    }
+
+    .group-title {
+      padding: 12px 18px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase
+    }
+
+    .nav-item {
+      padding: 8px 18px;
+      cursor: pointer;
+      font-size: 13.5px;
+      color: var(--text);
+      transition: .15s;
+      border-left: 3px solid transparent
+    }
+
+    .nav-item:hover {
+      background: var(--primary-light);
+      color: var(--primary)
+    }
+
+    .nav-item.active {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 700;
+      border-left-color: var(--primary)
+    }
+
+    .main {
+      overflow-y: auto;
+      padding: 20px;
+      background: var(--bg)
+    }
+
+    .statusbar {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 8px 20px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap
+    }
+
+    .statusbar .save-status {
+      color: var(--success);
+      font-weight: 600
+    }
+
+    .statusbar .save-status.dirty {
+      color: var(--warning)
+    }
+
+    .view-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px
+    }
+
+    .view-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text)
+    }
+
+    .view-tools {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center
+    }
+
+    .view-tools select {
+      padding: 6px 28px 6px 10px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 6px;
+      background: #fff;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='%23475569' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      background-size: 9px 6px;
+      appearance: none;
+      -webkit-appearance: none;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer
+    }
+
+    .view-tools select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, .15)
+    }
+
+    .view-tools input[type=text] {
+      padding: 6px 10px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 6px;
+      background: #fff;
+      font-weight: 500
+    }
+
+    .view-tools input[type=text]:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, .15)
+    }
+
+    .panel {
+      background: var(--panel);
+      border-radius: 10px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 6px rgba(15, 23, 42, .06)
+    }
+
+    .empty {
+      padding: 60px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.9
+    }
+
+    .empty b {
+      color: var(--primary);
+      font-size: 15px
+    }
+
+    .edit-grid {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      border-radius: 10px;
+      overflow: hidden
+    }
+
+    .edit-grid th {
+      background: var(--header);
+      color: #fff;
+      padding: 10px 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-align: center
+    }
+
+    .edit-grid th:first-child {
+      background: var(--header-dark);
+      width: 74px
+    }
+
+    .edit-grid td {
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      padding: 6px;
+      vertical-align: top;
+      background: #fff
+    }
+
+    .edit-grid tr td:first-child {
+      background: #f8fafc;
+      border-left: none;
+      text-align: center;
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--muted);
+      vertical-align: middle
+    }
+
+    .edit-grid tr:first-child td {
+      border-top: none
+    }
+
+    .edit-grid td:last-child {
+      border-right: none
+    }
+
+    .edit-grid td.cell {
+      height: 86px;
+      cursor: pointer;
+      transition: .15s;
+      position: relative
+    }
+
+    .edit-grid td.cell.empty {
+      color: var(--muted-light);
+      text-align: center;
+      vertical-align: middle;
+      font-size: 22px;
+      font-weight: 300
+    }
+
+    .edit-grid td.cell.empty:hover {
+      background: var(--primary-light);
+      color: var(--primary)
+    }
+
+    .edit-grid td.cell.empty:hover::after {
+      content: '添加';
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--primary)
+    }
+
+    .edit-grid td.cell.has-data {
+      background: #fff
+    }
+
+    .edit-grid td.cell.has-data:hover {
+      background: #fafdff;
+      box-shadow: inset 0 0 0 2px var(--primary)
+    }
+
+    .edit-grid td.cell.selected {
+      background: #fef3c7 !important;
+      box-shadow: inset 0 0 0 3px var(--warning) !important
+    }
+
+    .edit-grid td.cell.drag-over {
+      background: #dbeafe !important;
+      box-shadow: inset 0 0 0 3px var(--primary) !important
+    }
+
+    .edit-grid td.cell.dragging {
+      opacity: .35
+    }
+
+    .edit-grid td.cell[draggable="true"] {
+      cursor: grab
+    }
+
+    .edit-grid td.cell[draggable="true"]:active {
+      cursor: grabbing
+    }
+
+    .cell-course {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1e3a8a;
+      margin-bottom: 3px;
+      line-height: 1.4;
+      word-break: break-word
+    }
+
+    .cell-meta {
+      font-size: 10.5px;
+      color: var(--muted);
+      line-height: 1.45;
+      word-break: break-word
+    }
+
+    .cell-ext {
+      color: var(--warning) !important;
+      font-weight: 700 !important
+    }
+
+    .cell-course-item {
+      padding: 3px 4px;
+      border-radius: 4px;
+      transition: .15s;
+      cursor: pointer;
+      margin-bottom: 4px
+    }
+
+    .cell-course-item:last-child {
+      margin-bottom: 0
+    }
+
+    .cell-course-item:hover {
+      background: rgba(37, 99, 235, .08);
+      box-shadow: 0 0 0 1.5px var(--primary)
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 99px;
+      font-size: 10px;
+      background: #fbbf24;
+      color: #78350f;
+      margin-left: 5px;
+      font-weight: 700;
+      vertical-align: middle
+    }
+
+    .cell-combined-hint {
+      font-size: 11px;
+      color: var(--warning);
+      margin-bottom: 8px;
+      padding: 6px 10px;
+      background: var(--warning-light);
+      border-radius: 6px;
+      font-weight: 600
+    }
+
+    /* 预览视图 */
+    .preview-toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 14px;
+      padding: 12px 16px;
+      background: var(--panel);
+      border-radius: 10px;
+      box-shadow: 0 1px 6px rgba(15, 23, 42, .06)
+    }
+
+    .preview-toolbar label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted)
+    }
+
+    .preview-toolbar select {
+      padding: 6px 28px 6px 10px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 6px;
+      background: #fff;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='%23475569' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      background-size: 9px 6px;
+      appearance: none;
+      -webkit-appearance: none;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 13px
+    }
+
+    .preview-toolbar select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, .15)
+    }
+
+    /* 全系总课表预览（多班横向滚动） */
+    .pv-all-wrap {
+      overflow-x: auto;
+      border-radius: 10px;
+      box-shadow: 0 1px 6px rgba(15, 23, 42, .07);
+      background: #fff
+    }
+
+    .pv-all-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      background: #fff
+    }
+
+    .pv-all-table th {
+      background: var(--header);
+      color: #fff;
+      padding: 8px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      border-left: 1px solid #334155
+    }
+
+    .pv-all-table thead tr:first-child th {
+      background: var(--header-dark)
+    }
+
+    .pv-all-table th.sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: #cbd5e1
+    }
+
+    .pv-all-table th.corner {
+      background: var(--header-dark);
+      position: sticky;
+      left: 0;
+      z-index: 3
+    }
+
+    .pv-all-table td {
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      padding: 4px;
+      vertical-align: top;
+      min-height: 62px;
+      height: 62px;
+      background: #fff
+    }
+
+    .pv-all-table td.cls-cell {
+      background: #f8fafc;
+      border-left: none;
+      text-align: center;
+      vertical-align: middle;
+      font-weight: 700;
+      font-size: 12px;
+      color: #1e3a8a;
+      white-space: nowrap;
+      padding: 6px 10px;
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      box-shadow: 1px 0 0 var(--border), 4px 0 8px -4px rgba(15, 23, 42, .10)
+    }
+
+    .pv-all-table .mini {
+      background: var(--primary-light);
+      border-left: 2px solid var(--primary);
+      border-radius: 4px;
+      padding: 3px 5px;
+      margin-bottom: 3px;
+      line-height: 1.35
+    }
+
+    .pv-all-table .mini:last-child {
+      margin-bottom: 0
+    }
+
+    .pv-all-table .mini.combined {
+      background: var(--warning-light);
+      border-left-color: var(--warning)
+    }
+
+    .pv-all-table .mini .cname {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #1e3a8a;
+      word-break: break-word
+    }
+
+    .pv-all-table .mini.combined .cname {
+      color: #92400e
+    }
+
+    .pv-all-table .mini .cmeta {
+      display: block;
+      font-size: 10px;
+      color: var(--muted);
+      word-break: break-word
+    }
+
+    .pv-all-table .cell-empty {
+      text-align: center;
+      color: #e2e8f0;
+      font-size: 13px;
+      line-height: 62px;
+      height: 62px
+    }
+
+    .pv-summary {
+      padding: 10px 14px;
+      background: var(--primary-light);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: #1e3a8a;
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap
+    }
+
+    .pv-summary b {
+      color: var(--text)
+    }
+
+    /* 自动合班提示 */
+    .combine-info {
+      padding: 10px 14px;
+      background: var(--success-light);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      color: #065f46;
+      border-left: 3px solid var(--success);
+      line-height: 1.6
+    }
+
+    /* 预览卡片（按教师/班级/教室视图用 .edit-grid 承载） */
+    .edit-grid .mini {
+      background: var(--primary-light);
+      border-left: 3px solid var(--primary);
+      border-radius: 5px;
+      padding: 5px 7px;
+      margin-bottom: 5px;
+      line-height: 1.5
+    }
+
+    .edit-grid .mini:last-child {
+      margin-bottom: 0
+    }
+
+    .edit-grid .mini.combined {
+      background: var(--warning-light);
+      border-left-color: var(--warning)
+    }
+
+    .edit-grid .mini .cname {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #1e3a8a;
+      word-break: break-word;
+      margin-bottom: 3px;
+      line-height: 1.4
+    }
+
+    .edit-grid .mini.combined .cname {
+      color: #92400e
+    }
+
+    .edit-grid .mini .cmeta {
+      display: block;
+      font-size: 10.5px;
+      color: var(--muted);
+      word-break: break-word;
+      line-height: 1.45
+    }
+
+    .edit-grid .mini .cmeta+.cmeta {
+      margin-top: 1px
+    }
+
+    .edit-grid td.cell .cell-meta[style*="cbd5e1"] {
+      font-size: 14px;
+      color: #e2e8f0 !important;
+      padding-top: 28px !important
+    }
+
+    .combine-info b {
+      color: var(--text)
+    }
+
+    .swap-hint {
+      background: var(--warning-light);
+      color: #92400e;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      border-left: 3px solid var(--warning);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap
+    }
+
+    .tbl {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      border-radius: 10px;
+      overflow: hidden
+    }
+
+    .tbl th {
+      background: var(--header);
+      color: #fff;
+      padding: 9px 12px;
+      text-align: left;
+      font-size: 12.5px;
+      font-weight: 700
+    }
+
+    .tbl td {
+      padding: 8px 12px;
+      font-size: 13px;
+      border-top: 1px solid var(--border);
+      background: #fff;
+      vertical-align: middle
+    }
+
+    .tbl tr:nth-child(even) td {
+      background: #f8fafc
+    }
+
+    .tbl tr:hover td {
+      background: var(--primary-light)
+    }
+
+    .tbl td.ops {
+      white-space: nowrap
+    }
+
+    .tbl td.ops button {
+      margin-right: 4px
+    }
+
+    .tbl .id-cell {
+      color: var(--muted);
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+      width: 52px
+    }
+
+    .tbl .empty-row {
+      text-align: center;
+      color: var(--muted);
+      padding: 30px;
+      font-size: 13px
+    }
+
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, .55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+      animation: fadein .15s
+    }
+
+    .modal-mask[hidden] {
+      display: none !important
+    }
+
+    @keyframes fadein {
+      from {
+        opacity: 0
+      }
+
+      to {
+        opacity: 1
+      }
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .3);
+      max-width: 520px;
+      width: 100%;
+      max-height: 90vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      animation: slideup .18s
+    }
+
+    .modal.wide {
+      max-width: 760px
+    }
+
+    @keyframes slideup {
+      from {
+        transform: translateY(12px);
+        opacity: 0
+      }
+
+      to {
+        transform: translateY(0);
+        opacity: 1
+      }
+    }
+
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text)
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 22px;
+      color: var(--muted);
+      padding: 0 4px;
+      line-height: 1
+    }
+
+    .modal-close:hover {
+      color: var(--danger)
+    }
+
+    .modal-body {
+      padding: 18px;
+      overflow-y: auto;
+      flex: 1
+    }
+
+    .modal-foot {
+      padding: 14px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: flex-end;
+      background: #f8fafc
+    }
+
+    .modal-foot .spacer {
+      flex: 1
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 12px
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 90px 1fr;
+      gap: 10px;
+      align-items: center
+    }
+
+    .form-row label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: right
+    }
+
+    .form-row input,
+    .form-row select,
+    .form-row textarea {
+      padding: 8px 10px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 6px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text);
+      background: #fff;
+      width: 100%
+    }
+
+    .form-row input:focus,
+    .form-row select:focus,
+    .form-row textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, .15)
+    }
+
+    .form-row textarea {
+      min-height: 70px;
+      resize: vertical;
+      font-family: ui-monospace, Consolas, monospace
+    }
+
+    .form-hint {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 12px;
+      padding: 8px 12px;
+      background: #f8fafc;
+      border-radius: 6px;
+      line-height: 1.6
+    }
+
+    .check-list {
+      max-height: 220px;
+      overflow-y: auto;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 8px
+    }
+
+    .check-list label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 6px;
+      cursor: pointer;
+      font-size: 13px
+    }
+
+    .check-list label:hover {
+      background: var(--primary-light);
+      border-radius: 4px
+    }
+
+    .check-list input {
+      width: auto;
+      margin: 0
+    }
+
+    .json-area {
+      width: 100%;
+      height: calc(100vh - 320px);
+      min-height: 300px;
+      padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 8px;
+      background: #1e2430;
+      color: #d7dce5;
+      resize: none;
+      font-weight: 500
+    }
+
+    .json-area:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, .15)
+    }
+
+    .out-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px
+    }
+
+    .out-actions .btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1.5px solid var(--border-strong)
+    }
+
+    .out-actions .btn:hover {
+      background: var(--primary-light);
+      color: var(--primary);
+      border-color: var(--primary)
+    }
+
+    .out-actions .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary)
+    }
+
+    .out-actions .btn-primary:hover {
+      background: var(--primary-hover)
+    }
+
+    .val-section {
+      margin-bottom: 20px
+    }
+
+    .val-section h3 {
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 14px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .val-section h3 .count {
+      background: rgba(255, 255, 255, .3);
+      padding: 1px 8px;
+      border-radius: 99px;
+      font-size: 12px
+    }
+
+    .val-section.err h3 {
+      background: var(--danger-light);
+      color: #991b1b
+    }
+
+    .val-section.warn h3 {
+      background: var(--warning-light);
+      color: #92400e
+    }
+
+    .val-section.info h3 {
+      background: var(--success-light);
+      color: #065f46
+    }
+
+    .val-item {
+      padding: 8px 14px;
+      border-left: 3px solid;
+      font-size: 13px;
+      line-height: 1.65;
+      margin-bottom: 6px;
+      border-radius: 4px;
+      background: #fff
+    }
+
+    .val-section.err .val-item {
+      border-left-color: var(--danger)
+    }
+
+    .val-section.warn .val-item {
+      border-left-color: var(--warning)
+    }
+
+    .val-section.info .val-item {
+      border-left-color: var(--success);
+      color: var(--muted)
+    }
+
+    .val-item b {
+      color: var(--text)
+    }
+
+    /* Excel 导入 */
+    .import-step {
+      background: var(--panel);
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 6px rgba(15, 23, 42, .06)
+    }
+
+    .import-step h3 {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .import-step h3 .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 12px
+    }
+
+    .import-step.inactive {
+      opacity: .4;
+      pointer-events: none
+    }
+
+    .import-step .file-zone {
+      border: 2px dashed var(--border-strong);
+      border-radius: 8px;
+      padding: 24px;
+      text-align: center;
+      cursor: pointer;
+      background: #fafbfd;
+      transition: .15s
+    }
+
+    .import-step .file-zone:hover {
+      border-color: var(--primary);
+      background: var(--primary-light)
+    }
+
+    .import-step .file-zone p {
+      margin: 4px 0;
+      font-size: 13px;
+      color: var(--muted)
+    }
+
+    .import-step .file-zone p b {
+      color: var(--text);
+      font-size: 14px
+    }
+
+    .import-radio {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap
+    }
+
+    .import-radio label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: .15s
+    }
+
+    .import-radio label:hover {
+      border-color: var(--primary);
+      background: var(--primary-light)
+    }
+
+    .import-radio input {
+      width: auto;
+      margin: 0
+    }
+
+    .import-radio label.checked {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 700
+    }
+
+    .preview-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      border-radius: 8px;
+      overflow: hidden;
+      font-size: 12.5px
+    }
+
+    .preview-table th {
+      background: var(--header);
+      color: #fff;
+      padding: 8px 10px;
+      text-align: left;
+      font-weight: 700;
+      font-size: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 1
+    }
+
+    .preview-table td {
+      padding: 7px 10px;
+      border-top: 1px solid var(--border);
+      background: #fff
+    }
+
+    .preview-table tr:nth-child(even) td {
+      background: #f8fafc
+    }
+
+    .preview-table tr.removed td {
+      opacity: .4;
+      text-decoration: line-through
+    }
+
+    .preview-table tr.warn td:first-child {
+      border-left: 3px solid var(--warning)
+    }
+
+    .preview-table tr.err td:first-child {
+      border-left: 3px solid var(--danger)
+    }
+
+    .preview-scroll {
+      max-height: 500px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px
+    }
+
+    .tag-new {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 99px;
+      font-size: 10.5px;
+      background: var(--warning-light);
+      color: #92400e;
+      margin-left: 4px;
+      font-weight: 700
+    }
+
+    .tag-ok {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 99px;
+      font-size: 10.5px;
+      background: var(--success-light);
+      color: #065f46;
+      margin-left: 4px;
+      font-weight: 700
+    }
+
+    @media (max-width:720px) {
+      .layout {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr
+      }
+
+      .sidebar {
+        display: flex;
+        overflow-x: auto;
+        white-space: nowrap;
+        padding: 0;
+        border-right: none;
+        border-bottom: 1px solid var(--border)
+      }
+
+      .sidebar .group-title {
+        display: none
+      }
+
+      .nav-item {
+        padding: 10px 14px;
+        font-size: 13px;
+        border-left: none;
+        border-bottom: 2px solid transparent;
+        flex-shrink: 0
+      }
+
+      .nav-item.active {
+        border-left: none;
+        border-bottom-color: var(--primary)
+      }
+
+      .main {
+        padding: 12px
+      }
+
+      .edit-grid td.cell {
+        height: 72px;
+        padding: 4px
+      }
+
+      .cell-course {
+        font-size: 11px
+      }
+
+      .cell-meta {
+        font-size: 10px
+      }
+
+      .form-row {
+        grid-template-columns: 1fr
+      }
+
+      .form-row label {
+        text-align: left
+      }
+
+      .view-tools select,
+      .view-tools input[type=text] {
+        font-size: 16px;
+        height: 42px
+      }
+
+      .modal {
+        max-height: 95vh
+      }
+
+      .import-step {
+        padding: 14px
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="topbar">
+    <div class="brand">课表 JSON 编辑器</div>
+    <div class="tools">
+      <button class="btn" id="btnLoad">📂 加载</button>
+      <button class="btn" id="btnExcel">📥 Excel 导入</button>
+      <button class="btn" id="btnDownload">💾 下载</button>
+      <button class="btn" id="btnCopy">📋 复制</button>
+      <span class="sep"></span>
+      <button class="btn" id="btnSwapMode">🔄 交换模式</button>
+      <button class="btn" id="btnUndo" disabled>↶ 撤销</button>
+      <button class="btn" id="btnRedo" disabled>↷ 重做</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="group-title">课表编辑</div>
+      <div class="nav-item active" data-view="editClass">按班级编辑</div>
+      <div class="nav-item" data-view="editTeacher">按教师查看</div>
+      <div class="nav-item" data-view="editClassroom">按教室查看</div>
+      <div class="group-title">预览</div>
+      <div class="nav-item" data-view="preview">内嵌预览</div>
+      <div class="group-title">字典管理</div>
+      <div class="nav-item" data-view="teachers">教师</div>
+      <div class="nav-item" data-view="courses">课程</div>
+      <div class="nav-item" data-view="classes">班级</div>
+      <div class="nav-item" data-view="classrooms">教室</div>
+      <div class="nav-item" data-view="combined">合班组</div>
+      <div class="group-title">外系课</div>
+      <div class="nav-item" data-view="external">外系课管理</div>
+      <div class="group-title">工具</div>
+      <div class="nav-item" data-view="importExcel">Excel 导入</div>
+      <div class="nav-item" data-view="output">JSON 输出</div>
+      <div class="nav-item" data-view="validate">校验报告</div>
+    </aside>
+    <main class="main" id="main"></main>
+  </div>
+
+  <footer class="statusbar">
+    <div id="statData">尚无数据 · 请点击右上角「加载」或 Ctrl+V 粘贴 JSON</div>
+    <div id="statSave" class="save-status">未修改</div>
+  </footer>
+
+  <div class="modal-mask" id="modalMask" hidden>
+    <div class="modal" id="modal">
+      <div class="modal-head">
+        <div class="modal-title" id="modalTitle"></div>
+        <button class="modal-close" id="modalClose">×</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-foot" id="modalFoot"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================
+       常量
+       ============================================================ */
+    const DAY_NAMES = ['', '周一', '周二', '周三', '周四', '周五'];
+    const SESSION_NAMES = ['', '1-2节', '3-4节', '5-6节', '7-8节'];
+    const ROOM_TYPES = ['教室', '机房', '体育场', '专用室'];
+    const STORAGE_KEY = 'kbjson_editor_draft_v1';
+    const MAX_UNDO = 50;
+
+    /* Excel 识别用的常量 */
+    const RE_MULTI_SPACE = /[ \t\u3000]{2,}/;
+    const RE_WEEK = /^[（(]?\s*(\d+)\s*[-~—－]\s*(\d+)\s*周\s*[）)]?$/;
+    const RE_WEEK_TAIL = /^(.*?)\s*[（(]\s*(\d+\s*[-~—－]\s*\d+\s*周)\s*[）)]$/;
+    const RE_COMBINED = /^[（(]?\s*合\s*[:：]?\s*(.+?)\s*[）)]?$/;
+    const RE_COMB_INLINE = /[（(]\s*合\s*[:：]?\s*([^）)]+?)\s*[）)]/g;
+    const RE_SLOT_HEAD = /^\d+\s*[-~]\s*\d+$/;
+    const RE_CH_NAME = /^[\u4e00-\u9fa5]{2,4}$/;
+
+    const COURSE_HINTS = ['设计', '开发', '技术', '基础', '原理', '应用', '英语', '数学', '物理', '化学', '系统', '网络', '导论', '概论', '实验', '实践', '语言', '科学', '管理', '经济', '法律', '历史', '哲学', '体育', '语文', '文化', '思想', '政策', '素养', '组成', '结构', '程序', '数据', '信息', '专业', '课程', '教育', '艺术', '分析', '代数', '几何', '写作', '听说', '阅读', '计算', '通识', '技能', '实训', '实习', '项目', '工程', '营销', '会计', '金融', '物流', '电商', '创业', '就业', '职业', '形势', '法规', '制图'];
+    const ROOM_PATTERNS = [/^机房\s*\d*$/i, /^\d{3,4}$/, /^[A-Za-z]\s?\d{3,4}$/, /^[A-Za-z]{1,3}\d{3,4}$/,
+      /^(操场|体育馆|体育场|报告厅|会议室|实验室|画室|琴房|舞蹈房|活动室)$/,
+      /^(操场|体育馆|体育场|报告厅|会议室|实验室|画室|琴房|舞蹈房|活动室)\d*$/,
+      /^[\u4e00-\u9fa5]{1,4}[楼栋]?\d{3,4}$/];
+
+    /* ============================================================
+       状态
+       ============================================================ */
+    const STATE = {
+      data: { teachers: [], courses: [], classes: [], classrooms: [], combinedGroups: [], schedule: {}, externalEntries: [] },
+      undo: [], redo: [],
+      view: 'editClass',
+      editClassId: null, editTeacherId: null, editClassroomId: null,
+      dirty: false, saveTimer: null,
+      swapMode: false, selectedCell: null,
+      drag: null,
+      importCtx: null
+    };
+
+    /* ============================================================
+       工具
+       ============================================================ */
+    const $ = s => document.querySelector(s);
+    const $$ = s => [...document.querySelectorAll(s)];
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const num = v => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+    const nextId = arr => arr.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0) + 1;
+
+    const getTeacher = id => STATE.data.teachers.find(t => t.id === id);
+    const getCourse = id => STATE.data.courses.find(c => c.id === id);
+    const getClass = id => STATE.data.classes.find(c => c.id === id);
+    const getRoom = id => STATE.data.classrooms.find(r => r.id === id);
+    const getComb = id => STATE.data.combinedGroups.find(g => g.id === id);
+    const teacherName = id => (getTeacher(id) || {}).name || (id ? '#' + id : '');
+    const courseName = id => (getCourse(id) || {}).name || (id ? '#' + id : '');
+    const className = id => (getClass(id) || {}).name || (id ? '#' + id : '');
+    const roomName = id => (getRoom(id) || {}).name || (id ? '#' + id : '');
+    const combName = id => {
+      const g = getComb(id); if (!g) return id ? '#' + id : '';
+      if (g.classIds && g.classIds.length) {
+        const names = g.classIds.map(cid => className(cid)).filter(Boolean);
+        if (names.length === 1) return names[0];
+        let prefix = names[0] || '';
+        for (let i = 1; i < names.length; i++) {
+          while (prefix && names[i].indexOf(prefix) !== 0) prefix = prefix.slice(0, -1);
+          if (!prefix) break;
+        }
+        const parts = names.map((n, i) => i === 0 ? n : (n.slice(prefix.length) || n));
+        return parts[0] + ' +' + parts.slice(1).join(' + ');
+      }
+      return g.name || '';
+    };
+
+    /* ============================================================
+       撤销 / 保存
+       ============================================================ */
+    function pushUndo() {
+      STATE.undo.push(JSON.stringify(STATE.data));
+      if (STATE.undo.length > MAX_UNDO) STATE.undo.shift();
+      STATE.redo.length = 0;
+      updateUndoUI(); markDirty();
+    }
+    function undo() {
+      if (!STATE.undo.length) return;
+      STATE.redo.push(JSON.stringify(STATE.data));
+      STATE.data = JSON.parse(STATE.undo.pop());
+      updateUndoUI(); markDirty(); renderView(); updateStatusBar();
+    }
+    function redo() {
+      if (!STATE.redo.length) return;
+      STATE.undo.push(JSON.stringify(STATE.data));
+      STATE.data = JSON.parse(STATE.redo.pop());
+      updateUndoUI(); markDirty(); renderView(); updateStatusBar();
+    }
+    function updateUndoUI() {
+      $('#btnUndo').disabled = STATE.undo.length === 0;
+      $('#btnRedo').disabled = STATE.redo.length === 0;
+    }
+
+    function markDirty() {
+      STATE.dirty = true; updateStatusBar();
+      if (STATE.saveTimer) clearTimeout(STATE.saveTimer);
+      STATE.saveTimer = setTimeout(saveDraft, 1000);
+    }
+    function saveDraft() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ data: STATE.data, savedAt: Date.now() }));
+        STATE.dirty = false; updateStatusBar();
+      } catch (e) { console.warn('自动保存失败', e); }
+    }
+    function loadDraft() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const obj = JSON.parse(raw);
+        return (obj && obj.data) ? obj : null;
+      } catch (e) { return null; }
+    }
+
+    /* ============================================================
+       加载 / 保存
+       ============================================================ */
+    function openLoadDialog() {
+      openModal({
+        title: '加载数据',
+        body: `
+      <div class="form-grid">
+        <div class="form-row"><label>从文件</label><input type="file" id="fileIn" accept=".json"></div>
+        <div class="form-row"><label>或粘贴</label><textarea id="pasteIn" placeholder='直接粘贴 JSON 内容到这里'></textarea></div>
+        <div class="form-hint">加载后会覆盖当前所有数据（包括未保存的修改）。</div>
+      </div>`,
+        foot: `<button class="btn btn-ghost" id="mCancel">取消</button><button class="btn btn-primary" id="mOk">加载</button>`,
+        onMount: () => {
+          $('#mCancel').onclick = closeModal;
+          $('#fileIn').addEventListener('change', async e => {
+            const f = e.target.files[0]; if (!f) return;
+            $('#pasteIn').value = await f.text();
+          });
+          $('#mOk').onclick = () => {
+            const text = $('#pasteIn').value.trim();
+            if (!text) { alert('请选择文件或粘贴 JSON'); return; }
+            try { loadData(JSON.parse(text)); closeModal(); }
+            catch (err) { alert('JSON 解析失败：' + err.message); }
+          };
+        }
+      });
+    }
+
+    function loadData(obj) {
+      const src = obj.system || obj;
+      STATE.data = {
+        teachers: Array.isArray(src.teachers) ? src.teachers.map(t => ({ id: Number(t.id), name: String(t.name || ''), isPublic: !!t.isPublic })) : [],
+        courses: Array.isArray(src.courses) ? src.courses.map(c => ({ id: Number(c.id), name: String(c.name || '') })) : [],
+        classes: Array.isArray(src.classes) ? src.classes.map(c => ({ id: Number(c.id), name: String(c.name || ''), grade: String(c.grade || '') })) : [],
+        classrooms: Array.isArray(src.classrooms) ? src.classrooms.map(r => ({ id: Number(r.id), name: String(r.name || ''), type: String(r.type || '教室') })) : [],
+        combinedGroups: Array.isArray(src.combinedGroups) ? src.combinedGroups.map(g => ({ id: Number(g.id), name: String(g.name || ''), classIds: Array.isArray(g.classIds) ? g.classIds.map(Number) : [] })) : [],
+        schedule: (src.schedule && typeof src.schedule === 'object') ? JSON.parse(JSON.stringify(src.schedule)) : {},
+        externalEntries: Array.isArray(src.externalEntries) ? src.externalEntries.map(e => ({
+          teacherId: Number(e.teacherId), day: Number(e.day), session: Number(e.session),
+          courseId: Number(e.courseId), className: String(e.className || ''), classroomName: String(e.classroomName || '')
+        })) : []
+      };
+      // 清空 schedule 空结构
+      Object.keys(STATE.data.schedule).forEach(cid => {
+        const sch = STATE.data.schedule[cid]; if (!sch) return;
+        Object.keys(sch).forEach(d => {
+          if (!sch[d]) return;
+          Object.keys(sch[d]).forEach(s => {
+            const e = sch[d][s];
+            if (!e || !e.courseId) delete sch[d][s];
+          });
+          if (!Object.keys(sch[d]).length) delete sch[d];
+        });
+        if (!Object.keys(sch).length) delete STATE.data.schedule[cid];
+      });
+      STATE.undo.length = 0; STATE.redo.length = 0;
+      STATE.editClassId = STATE.data.classes[0]?.id || null;
+      STATE.editTeacherId = STATE.data.teachers[0]?.id || null;
+      STATE.editClassroomId = STATE.data.classrooms[0]?.id || null;
+      STATE.dirty = false;
+      updateUndoUI(); renderView(); updateStatusBar(); saveDraft();
+      toast('数据已加载');
+    }
+
+    function buildOutputObj() {
+      const sch = {};
+      STATE.data.classes.forEach(c => {
+        sch[c.id] = {};
+        for (let d = 1; d <= 5; d++) {
+          sch[c.id][d] = {};
+          for (let s = 1; s <= 4; s++) {
+            const e = STATE.data.schedule[c.id]?.[d]?.[s];
+            sch[c.id][d][s] = (e && e.courseId) ? e : null;
+          }
+        }
+      });
+      return {
+        teachers: STATE.data.teachers, courses: STATE.data.courses, classes: STATE.data.classes,
+        classrooms: STATE.data.classrooms, combinedGroups: STATE.data.combinedGroups,
+        schedule: sch, externalEntries: STATE.data.externalEntries
+      };
+    }
+
+    function downloadJSON() {
+      const json = JSON.stringify(buildOutputObj(), null, 2);
+      const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `课表数据_${ts}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+      toast('已下载');
+    }
+
+    async function copyJSON() {
+      const json = JSON.stringify(buildOutputObj(), null, 2);
+      try { await navigator.clipboard.writeText(json); toast('已复制到剪贴板'); }
+      catch (e) { alert('复制失败，请在「JSON 输出」里手动复制'); }
+    }
+
+    /* ============================================================
+       弹窗 / Toast
+       ============================================================ */
+    function openModal(opts) {
+      $('#modalTitle').textContent = opts.title || '';
+      $('#modalBody').innerHTML = opts.body || '';
+      $('#modalFoot').innerHTML = opts.foot || '';
+      $('#modal').classList.toggle('wide', !!opts.wide);
+      $('#modalMask').hidden = false;
+      if (opts.onMount) opts.onMount();
+    }
+    function closeModal() { $('#modalMask').hidden = true; }
+    $('#modalClose').onclick = closeModal;
+    $('#modalMask').addEventListener('click', e => { if (e.target.id === 'modalMask') closeModal(); });
+
+    let toastTimer;
+    function toast(msg) {
+      const el = document.createElement('div');
+      el.textContent = msg;
+      Object.assign(el.style, {
+        position: 'fixed', bottom: '24px', left: '50%', transform: 'translateX(-50%)',
+        background: '#1e293b', color: '#fff', padding: '10px 20px', borderRadius: '8px',
+        fontSize: '13px', zIndex: 9999, boxShadow: '0 4px 16px rgba(0,0,0,.25)',
+        opacity: '0', transition: 'opacity .25s'
+      });
+      document.body.appendChild(el);
+      requestAnimationFrame(() => el.style.opacity = '1');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 1800);
+    }
+
+    /* ============================================================
+       视图分发
+       ============================================================ */
+    function renderView() {
+      const main = $('#main');
+      if (!STATE.data.teachers.length && !STATE.data.classes.length && !Object.keys(STATE.data.schedule).length && STATE.view !== 'importExcel') {
+        main.innerHTML = `
+      <div class="empty">
+        <b>👋 欢迎使用课表 JSON 编辑器</b><br>
+        点击右上角 <b>📂 加载</b> 上传 JSON，<b>📥 Excel 导入</b> 从课表直接生成，<br>
+        或直接 <b>Ctrl+V</b> 粘贴 JSON 内容
+      </div>`;
+        return;
+      }
+
+      const v = STATE.view;
+      if (v === 'editClass') renderEditClass();
+      else if (v === 'editTeacher') renderEditTeacher();
+      else if (v === 'editClassroom') renderEditClassroom();
+      else if (v === 'preview') renderPreview();
+      else if (v === 'teachers') renderDict('teachers');
+      else if (v === 'courses') renderDict('courses');
+      else if (v === 'classes') renderDict('classes');
+      else if (v === 'classrooms') renderDict('classrooms');
+      else if (v === 'combined') renderDict('combinedGroups');
+      else if (v === 'external') renderExternal();
+      else if (v === 'importExcel') renderImportExcel();
+      else if (v === 'output') renderOutput();
+      else if (v === 'validate') renderValidate();
+    }
+    function refreshCurrentView() {
+      if (STATE.view === 'editClass') renderEditClass();
+      else if (STATE.view === 'editTeacher') renderEditTeacher();
+      else if (STATE.view === 'editClassroom') renderEditClassroom();
+      else if (STATE.view === 'external') renderExternal();
+      else renderView();
+    }
+
+    /* 把一个时段格子里的原始条目聚合成显示卡片：
+       - 有 combinedGroupId（且合班组存在、成员≥2）→ 合并成 1 张"合班"卡片
+       - 否则每个班单独一张"普通"卡片
+       - 外系课各自一张卡片
+    */
+    function aggregateCellItems(items) {
+      if (!items || !items.length) return [];
+      const locals = new Map();       // groupKey -> { isCombined, groupId, entries: [] }
+      const externals = [];
+
+      for (const it of items) {
+        if (it.isExternal) { externals.push(it); continue; }
+        const e = it.entry;
+        const gid = e.combinedGroupId;
+        const group = gid ? getComb(gid) : null;
+        const isCombined = !!(group && (group.classIds || []).length >= 2);
+        const gk = isCombined ? `g:${gid}` : `c:${it.classId}`;
+        if (!locals.has(gk)) locals.set(gk, { isCombined, groupId: gid, entries: [] });
+        locals.get(gk).entries.push(it);
+      }
+
+      const result = [];
+      for (const v of locals.values()) {
+        if (v.isCombined) {
+          const group = getComb(v.groupId);
+          result.push({
+            type: 'combined',
+            groupId: v.groupId,
+            groupName: group.name || combName(v.groupId),
+            classIds: (group.classIds || []).slice(),
+            entry: v.entries[0].entry
+          });
+        } else {
+          result.push({
+            type: 'local',
+            classId: v.entries[0].classId,
+            entry: v.entries[0].entry
+          });
+        }
+      }
+      for (const ex of externals) result.push({ type: 'external', idx: ex.idx, entry: ex.entry });
+      return result;
+    }
+
+    /* ============================================================
+       视图 1：按班级编辑（支持拖拽 + 交换）
+       ============================================================ */
+    function renderEditClass() {
+      const classes = STATE.data.classes;
+      if (!classes.length) {
+        $('#main').innerHTML = `<div class="empty">还没有班级数据，请先在「班级」里添加，或加载包含班级的 JSON</div>`;
+        return;
+      }
+      if (!STATE.editClassId || !getClass(STATE.editClassId)) STATE.editClassId = classes[0].id;
+      const cls = getClass(STATE.editClassId);
+
+      let html = `
+    <div class="view-head">
+      <div class="view-title">课表编辑 · 按班级</div>
+      <div class="view-tools">
+        <select id="classSel">${classes.map(c => `<option value="${c.id}" ${c.id === STATE.editClassId ? 'selected' : ''}>${esc(c.name)}${c.grade ? ' (' + esc(c.grade) + '级)' : ''}</option>`).join('')}</select>
+      </div>
+    </div>`;
+
+      if (STATE.swapMode) {
+        const tip = STATE.selectedCell
+          ? `<b>已选中第一格（${DAY_NAMES[STATE.selectedCell.day]} ${SESSION_NAMES[STATE.selectedCell.session]}）</b>，请点击第二格完成交换，按 Esc 取消`
+          : `🔄 <b>交换模式已开启</b>：点击第一格，再点第二格完成交换（任意一格可以是空格）`;
+        html += `<div class="swap-hint"><span>${tip}</span><span style="font-size:11.5px;opacity:.75">提示：也可直接拖拽格子移动课程</span></div>`;
+      }
+
+      html += `<div class="panel" style="padding:8px;overflow-x:auto">
+    <table class="edit-grid">
+      <thead><tr><th>节次</th>${DAY_NAMES.slice(1, 6).map(d => `<th>${d}</th>`).join('')}</tr></thead>
+      <tbody>`;
+
+      for (let s = 1; s <= 4; s++) {
+        html += `<tr><td>${SESSION_NAMES[s]}</td>`;
+        for (let d = 1; d <= 5; d++) {
+          const entry = STATE.data.schedule?.[STATE.editClassId]?.[d]?.[s];
+          const isSelected = STATE.selectedCell && STATE.selectedCell.day === d && STATE.selectedCell.session === s;
+          const selCls = isSelected ? ' selected' : '';
+          if (entry && entry.courseId) {
+            html += `<td class="cell has-data${selCls}" data-day="${d}" data-session="${s}" draggable="true">
+          <div class="cell-course">${esc(courseName(entry.courseId))}</div>
+          ${entry.teacherId ? `<div class="cell-meta">👨‍🏫 ${esc(teacherName(entry.teacherId))}</div>` : ''}
+          ${entry.classroomId ? `<div class="cell-meta">📍 ${esc(roomName(entry.classroomId))}</div>` : ''}
+          ${entry.weekRange ? `<div class="cell-meta">📅 ${esc(entry.weekRange)}</div>` : ''}
+          ${entry.combinedGroupId ? `<div class="cell-meta">👥 ${esc(combName(entry.combinedGroupId))}</div>` : ''}
+        </td>`;
+          } else {
+            html += `<td class="cell empty${selCls}" data-day="${d}" data-session="${s}">＋</td>`;
+          }
+        }
+        html += '</tr>';
+      }
+      html += `</tbody></table></div>`;
+      $('#main').innerHTML = html;
+
+      $('#classSel').addEventListener('change', e => {
+        STATE.editClassId = Number(e.target.value);
+        STATE.selectedCell = null;
+        renderEditClass();
+      });
+
+      $$('.cell').forEach(el => {
+        const day = Number(el.dataset.day);
+        const session = Number(el.dataset.session);
+        el.addEventListener('click', () => onCellClick(day, session));
+
+        if (el.classList.contains('has-data')) {
+          el.addEventListener('dragstart', e => {
+            STATE.drag = { day, session };
+            e.dataTransfer.effectAllowed = 'move';
+            try {
+              e.dataTransfer.setData('text/plain', '');
+            } catch (err) { }
+            el.classList.add('dragging');
+          });
+          el.addEventListener('dragend', () => {
+            STATE.drag = null; el.classList.remove('dragging');
+            $$('.cell').forEach(c => c.classList.remove('drag-over'));
+          });
+        }
+        el.addEventListener('dragover', e => {
+          if (!STATE.drag) return;
+          e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+          $$('.cell').forEach(c => c.classList.remove('drag-over'));
+          el.classList.add('drag-over');
+        });
+        el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+        el.addEventListener('drop', e => {
+          e.preventDefault(); el.classList.remove('drag-over');
+          if (!STATE.drag) return;
+          if (STATE.drag.day === day && STATE.drag.session === session) return;
+          handleCellDrop(STATE.drag, { day, session }, e.ctrlKey || e.altKey || e.metaKey);
+          STATE.drag = null;
+        });
+      });
+    }
+
+    function onCellClick(day, session) {
+      if (STATE.swapMode) {
+        if (!STATE.selectedCell) { STATE.selectedCell = { day, session }; renderEditClass(); }
+        else if (STATE.selectedCell.day === day && STATE.selectedCell.session === session) { STATE.selectedCell = null; renderEditClass(); }
+        else { swapCells(STATE.editClassId, STATE.selectedCell, { day, session }); STATE.selectedCell = null; renderEditClass(); }
+        return;
+      }
+      // 普通点击：如果是合班课，走合班编辑
+      const entry = STATE.data.schedule?.[STATE.editClassId]?.[day]?.[session];
+      if (entry && entry.combinedGroupId && getComb(entry.combinedGroupId)?.classIds?.length >= 2) {
+        openEntryEditor(STATE.editClassId, day, session, { combinedGroupId: entry.combinedGroupId });
+      } else {
+        openEntryEditor(STATE.editClassId, day, session);
+      }
+    }
+
+    function swapCells(cid, a, b) {
+      pushUndo();
+      const sch = STATE.data.schedule[cid] || {};
+      const ea = sch[a.day]?.[a.session] || null;
+      const eb = sch[b.day]?.[b.session] || null;
+      if (eb) setEntry(cid, a.day, a.session, eb); else clearEntry(cid, a.day, a.session);
+      if (ea) setEntry(cid, b.day, b.session, ea); else clearEntry(cid, b.day, b.session);
+      updateStatusBar();
+    }
+
+    function handleCellDrop(src, dst, isCopy) {
+      const cid = STATE.editClassId;
+      const sch = STATE.data.schedule[cid] || {};
+      const srcE = sch[src.day]?.[src.session];
+      const dstE = sch[dst.day]?.[dst.session];
+      if (!srcE) return;
+
+      if (dstE) {
+        openModal({
+          title: '目标格已有课程',
+          body: `<p style="margin-bottom:6px">源格：<b>${esc(courseName(srcE.courseId))}</b></p>
+             <p style="margin-bottom:12px">目标格：<b>${esc(courseName(dstE.courseId))}</b></p>
+             <p style="color:var(--muted);font-size:13px">请选择操作：</p>`,
+          foot: `<button class="btn btn-ghost" id="mCancel">取消</button>
+             <button class="btn btn-danger" id="mOverwrite">覆盖目标</button>
+             <button class="btn btn-primary" id="mSwap">交换两者</button>`,
+          onMount: () => {
+            $('#mCancel').onclick = closeModal;
+            $('#mOverwrite').onclick = () => {
+              pushUndo();
+              setEntry(cid, dst.day, dst.session, srcE);
+              if (!isCopy) clearEntry(cid, src.day, src.session);
+              closeModal(); renderEditClass(); updateStatusBar();
+            };
+            $('#mSwap').onclick = () => {
+              pushUndo();
+              setEntry(cid, src.day, src.session, dstE);
+              setEntry(cid, dst.day, dst.session, srcE);
+              closeModal(); renderEditClass(); updateStatusBar();
+            };
+          }
+        });
+      } else {
+        pushUndo();
+        setEntry(cid, dst.day, dst.session, srcE);
+        if (!isCopy) clearEntry(cid, src.day, src.session);
+        renderEditClass(); updateStatusBar();
+      }
+    }
+
+    function openEntryEditor(classId, day, session, options) {
+      options = options || {};
+      const isCombined = !!options.combinedGroupId;
+      const groupId = options.combinedGroupId || null;
+
+      // 如果是合班编辑，classId 用组内第一个班作为参考
+      let groupInfo = null;
+      let groupClassIds = [];
+      let templateClassId = classId;
+
+      if (isCombined) {
+        groupInfo = getComb(groupId);
+        if (!groupInfo) { alert('合班组不存在'); return; }
+        groupClassIds = (groupInfo.classIds || []).slice();
+        // 找一个当前有数据的班作为模板
+        templateClassId = groupClassIds.find(cid => STATE.data.schedule[cid]?.[day]?.[session]) || groupClassIds[0];
+      } else {
+        templateClassId = classId;
+      }
+
+      const cur = STATE.data.schedule?.[templateClassId]?.[day]?.[session] || {};
+      const opt = (list, val, labelFn) => list.map(x =>
+        `<option value="${x.id}" ${val === x.id ? 'selected' : ''}>${esc(labelFn(x))}</option>`).join('');
+
+      const combinedHint = isCombined
+        ? `<div class="cell-combined-hint">👥 合班课 · ${esc(groupInfo.name || combName(groupId))}（${groupClassIds.map(cid => className(cid)).filter(Boolean).join('、')}）<br>保存后会自动同步到所有成员班级的对应时段</div>`
+        : '';
+
+      const combRow = isCombined
+        ? `<div class="form-row"><label>合班组</label><div style="padding:8px 10px;background:var(--warning-light);border-radius:6px;font-weight:600;color:#92400e">${esc(groupInfo.name || combName(groupId))}（固定，不可更改）</div></div>`
+        : `<div class="form-row"><label>合班组</label><select id="eComb"><option value="">（无）</option>${opt(STATE.data.combinedGroups, cur.combinedGroupId, g => g.name || combName(g.id))}</select></div>`;
+
+      const body = `
+    ${combinedHint}
+    <div class="form-grid">
+      <div class="form-row"><label>课程</label><select id="eCourse"><option value="">（空）</option>${opt(STATE.data.courses, cur.courseId, x => x.name)}</select></div>
+      <div class="form-row"><label>教师</label><select id="eTeacher"><option value="">（无）</option>${opt(STATE.data.teachers, cur.teacherId, x => x.name + (x.isPublic ? '（公共课）' : ''))}</select></div>
+      <div class="form-row"><label>教室</label><select id="eRoom"><option value="">（无）</option>${opt(STATE.data.classrooms, cur.classroomId, x => x.name + (x.type ? '（' + x.type + '）' : ''))}</select></div>
+      <div class="form-row"><label>周次</label><input id="eWeek" value="${esc(cur.weekRange || '')}" placeholder="如 1-4周，可留空"></div>
+      ${combRow}
+    </div>
+    <div class="form-hint">${isCombined ? '保存后组内所有班级都会被修改为同一课程/教师/教室。选「（空）」并保存会清空所有成员班。' : '选择「（空）」并保存 = 清空该格。选择合班组会自动同步所有成员班。'}</div>`;
+
+      const title = isCombined
+        ? `合班课 · ${esc(groupInfo.name || combName(groupId))} · ${DAY_NAMES[day]} ${SESSION_NAMES[session]}`
+        : `${className(templateClassId)} · ${DAY_NAMES[day]} ${SESSION_NAMES[session]}`;
+
+      const foot = `
+    <button class="btn btn-danger" id="mClear">清空${isCombined ? '（所有班）' : '此格'}</button>
+    <div class="spacer"></div>
+    <button class="btn btn-ghost" id="mCancel">取消</button>
+    <button class="btn btn-primary" id="mOk">确定</button>`;
+
+      openModal({
+        title, body, foot, wide: true,
+        onMount: () => {
+          $('#mClear').onclick = () => {
+            pushUndo();
+            if (isCombined) groupClassIds.forEach(cid => clearEntry(cid, day, session));
+            else clearEntry(templateClassId, day, session);
+            closeModal(); refreshCurrentView();
+          };
+          $('#mCancel').onclick = closeModal;
+          $('#mOk').onclick = () => {
+            const courseId = num($('#eCourse').value);
+
+            // 清空
+            if (!courseId) {
+              pushUndo();
+              if (isCombined) groupClassIds.forEach(cid => clearEntry(cid, day, session));
+              else clearEntry(templateClassId, day, session);
+              closeModal(); refreshCurrentView();
+              return;
+            }
+
+            // 构造 entry
+            const entry = {
+              courseId,
+              teacherId: num($('#eTeacher').value),
+              classroomId: num($('#eRoom').value)
+            };
+            const w = $('#eWeek').value.trim();
+            if (w) entry.weekRange = w;
+
+            // 确定最终的 combinedGroupId
+            let finalGroupId = groupId;
+            if (!isCombined) {
+              const sel = $('#eComb');
+              finalGroupId = sel && sel.value ? Number(sel.value) : null;
+            }
+            if (finalGroupId) entry.combinedGroupId = finalGroupId;
+            else if (!isCombined) entry.combinedGroupId = null;
+
+            pushUndo();
+
+            if (isCombined) {
+              // 合班编辑：写组内所有班
+              groupClassIds.forEach(cid => setEntry(cid, day, session, { ...entry }));
+            } else if (finalGroupId) {
+              // 普通编辑但选了合班组 → 同步所有成员班（带冲突确认）
+              const g = getComb(finalGroupId);
+              if (g && (g.classIds || []).length >= 2) {
+                const conflicts = g.classIds.filter(cid => {
+                  if (cid === templateClassId) return false;
+                  const ex = STATE.data.schedule[cid]?.[day]?.[session];
+                  return ex && ex.courseId && ex.combinedGroupId !== finalGroupId;
+                });
+                if (conflicts.length) {
+                  const names = conflicts.map(cid => className(cid)).join('、');
+                  if (!confirm(`以下班级在该时段已有其他课程，将被合班课覆盖：\n${names}\n\n是否继续？`)) return;
+                }
+                g.classIds.forEach(cid => setEntry(cid, day, session, { ...entry }));
+              } else {
+                setEntry(templateClassId, day, session, entry);
+              }
+            } else {
+              // 普通编辑、无合班组
+              setEntry(templateClassId, day, session, entry);
+            }
+
+            closeModal(); refreshCurrentView();
+          };
+        }
+      });
+    }
+    function setEntry(cid, day, session, entry) {
+      if (!entry) { clearEntry(cid, day, session); return; }
+      if (!STATE.data.schedule[cid]) STATE.data.schedule[cid] = {};
+      if (!STATE.data.schedule[cid][day]) STATE.data.schedule[cid][day] = {};
+      STATE.data.schedule[cid][day][session] = entry;
+      updateStatusBar();
+    }
+    function clearEntry(cid, day, session) {
+      const sch = STATE.data.schedule;
+      if (!sch[cid]?.[day]) return;
+      delete sch[cid][day][session];
+      if (!Object.keys(sch[cid][day]).length) delete sch[cid][day];
+      if (!Object.keys(sch[cid]).length) delete sch[cid];
+      updateStatusBar();
+    }
+
+    /* ============================================================
+       ensure* 辅助（导入时按名字自动匹配或新建）
+       ============================================================ */
+    function ensureTeacher(name) {
+      if (!name) return null;
+      const t = STATE.data.teachers.find(x => x.name === name);
+      if (t) return t.id;
+      const id = nextId(STATE.data.teachers);
+      STATE.data.teachers.push({ id, name, isPublic: false });
+      return id;
+    }
+    function ensureCourse(name) {
+      if (!name) return null;
+      const c = STATE.data.courses.find(x => x.name === name);
+      if (c) return c.id;
+      const id = nextId(STATE.data.courses);
+      STATE.data.courses.push({ id, name });
+      return id;
+    }
+    function ensureClass(name) {
+      if (!name) return null;
+      const c = STATE.data.classes.find(x => x.name === name);
+      if (c) return c.id;
+      const id = nextId(STATE.data.classes);
+      const grade = (name.match(/^(\d{2})/) || [])[1] || '';
+      STATE.data.classes.push({ id, name, grade });
+      return id;
+    }
+    function ensureClassroom(name) {
+      if (!name) return null;
+      const r = STATE.data.classrooms.find(x => x.name === name);
+      if (r) return r.id;
+      const id = nextId(STATE.data.classrooms);
+      STATE.data.classrooms.push({ id, name, type: guessRoomType(name) });
+      return id;
+    }
+    function guessRoomType(name) {
+      if (/机房/.test(name)) return '机房';
+      if (/操场|体育馆|体育场/.test(name)) return '体育场';
+      if (/报告厅|会议室|实验室|画室|琴房|舞蹈房|活动室/.test(name)) return '专用室';
+      return '教室';
+    }
+
+    /* ============================================================
+       视图 2：按教师查看（合并本系+外系）
+       ============================================================ */
+    function renderEditTeacher() {
+      const teachers = STATE.data.teachers.filter(t => !t.isPublic);
+      const all = STATE.data.teachers;
+      const list = all.length ? all : teachers;
+      if (!list.length) { $('#main').innerHTML = `<div class="empty">还没有教师数据</div>`; return; }
+      if (!STATE.editTeacherId || !getTeacher(STATE.editTeacherId)) STATE.editTeacherId = list[0].id;
+
+      // 收集该教师所有课到 rawGrid
+      const rawGrid = {};
+      Object.keys(STATE.data.schedule).forEach(cid => {
+        Object.keys(STATE.data.schedule[cid]).forEach(day => {
+          Object.keys(STATE.data.schedule[cid][day]).forEach(sess => {
+            const e = STATE.data.schedule[cid][day][sess];
+            if (e && e.teacherId === STATE.editTeacherId) {
+              const k = `${day}-${sess}`;
+              if (!rawGrid[k]) rawGrid[k] = [];
+              rawGrid[k].push({ classId: Number(cid), entry: e, isExternal: false });
+            }
+          });
+        });
+      });
+      STATE.data.externalEntries.forEach((e, i) => {
+        if (e.teacherId === STATE.editTeacherId) {
+          const k = `${e.day}-${e.session}`;
+          if (!rawGrid[k]) rawGrid[k] = [];
+          rawGrid[k].push({ entry: e, isExternal: true, idx: i });
+        }
+      });
+
+      let html = `
+    <div class="view-head">
+      <div class="view-title">按教师查看</div>
+      <div class="view-tools">
+        <select id="teacherSel">${list.map(t => `<option value="${t.id}" ${t.id === STATE.editTeacherId ? 'selected' : ''}>${esc(t.name)}${t.isPublic ? '（公共课）' : ''}</option>`).join('')}</select>
+      </div>
+    </div>
+    <div class="panel" style="padding:8px;overflow-x:auto">
+      <table class="edit-grid">
+        <thead><tr><th>节次</th>${DAY_NAMES.slice(1, 6).map(d => `<th>${d}</th>`).join('')}</tr></thead>
+        <tbody>`;
+
+      for (let s = 1; s <= 4; s++) {
+        html += `<tr><td>${SESSION_NAMES[s]}</td>`;
+        for (let d = 1; d <= 5; d++) {
+          const items = aggregateCellItems(rawGrid[`${d}-${s}`] || []);
+          if (items.length) {
+            html += `<td class="cell has-data" data-day="${d}" data-session="${s}">`;
+            items.forEach(it => {
+              if (it.type === 'combined') {
+                const names = it.classIds.map(cid => className(cid)).filter(Boolean).join('、');
+                html += `<div class="cell-course-item" data-type="combined" data-group-id="${it.groupId}" data-day="${d}" data-session="${s}">
+              <div class="cell-course">${esc(courseName(it.entry.courseId))}<span class="badge">合班</span></div>
+              ${it.entry.teacherId ? `<div class="cell-meta">👨‍🏫 ${esc(teacherName(it.entry.teacherId))}</div>` : ''}
+              ${it.entry.classroomId ? `<div class="cell-meta">📍 ${esc(roomName(it.entry.classroomId))}</div>` : ''}
+              <div class="cell-meta">👥 ${esc(names)}</div>
+            </div>`;
+              } else if (it.type === 'local') {
+                html += `<div class="cell-course-item" data-type="local" data-class-id="${it.classId}" data-day="${d}" data-session="${s}">
+              <div class="cell-course">${esc(courseName(it.entry.courseId))}</div>
+              <div class="cell-meta">🏫 ${esc(className(it.classId))}</div>
+              ${it.entry.classroomId ? `<div class="cell-meta">📍 ${esc(roomName(it.entry.classroomId))}</div>` : ''}
+            </div>`;
+              } else {
+                const e = it.entry;
+                html += `<div class="cell-course-item" data-type="external" data-idx="${it.idx}" data-day="${d}" data-session="${s}">
+              <div class="cell-course cell-ext">${esc(courseName(e.courseId))}</div>
+              <div class="cell-meta">🏫 ${esc(e.className)} <span style="color:var(--warning);font-size:10px">外系</span></div>
+              ${e.classroomName ? `<div class="cell-meta">📍 ${esc(e.classroomName)}</div>` : ''}
+            </div>`;
+              }
+            });
+            html += `</td>`;
+          } else {
+            html += `<td class="cell empty" style="cursor:default">—</td>`;
+          }
+        }
+        html += '</tr>';
+      }
+      html += `</tbody></table></div>`;
+      $('#main').innerHTML = html;
+
+      $('#teacherSel').addEventListener('change', e => {
+        STATE.editTeacherId = Number(e.target.value);
+        renderEditTeacher();
+      });
+
+      $$('.cell-course-item').forEach(el => {
+        el.addEventListener('click', ev => {
+          ev.stopPropagation();
+          const day = Number(el.dataset.day);
+          const session = Number(el.dataset.session);
+          const t = el.dataset.type;
+          if (t === 'combined') openEntryEditor(null, day, session, { combinedGroupId: Number(el.dataset.groupId) });
+          else if (t === 'local') openEntryEditor(Number(el.dataset.classId), day, session);
+          else if (t === 'external') openExternalEditor(Number(el.dataset.idx));
+        });
+      });
+    }
+
+    /* ============================================================
+       视图 3：按教室查看
+       ============================================================ */
+    function renderEditClassroom() {
+      const rooms = STATE.data.classrooms;
+      if (!rooms.length) { $('#main').innerHTML = `<div class="empty">还没有教室数据</div>`; return; }
+      if (!STATE.editClassroomId || !getRoom(STATE.editClassroomId)) STATE.editClassroomId = rooms[0].id;
+
+      const rawGrid = {};
+      Object.keys(STATE.data.schedule).forEach(cid => {
+        Object.keys(STATE.data.schedule[cid]).forEach(day => {
+          Object.keys(STATE.data.schedule[cid][day]).forEach(sess => {
+            const e = STATE.data.schedule[cid][day][sess];
+            if (e && e.classroomId === STATE.editClassroomId) {
+              const k = `${day}-${sess}`;
+              if (!rawGrid[k]) rawGrid[k] = [];
+              rawGrid[k].push({ classId: Number(cid), entry: e, isExternal: false });
+            }
+          });
+        });
+      });
+
+      let html = `
+    <div class="view-head">
+      <div class="view-title">按教室查看</div>
+      <div class="view-tools">
+        <select id="roomSel">${rooms.map(r => `<option value="${r.id}" ${r.id === STATE.editClassroomId ? 'selected' : ''}>${esc(r.name)}${r.type ? '（' + esc(r.type) + '）' : ''}</option>`).join('')}</select>
+      </div>
+    </div>
+    <div class="panel" style="padding:8px;overflow-x:auto">
+      <table class="edit-grid">
+        <thead><tr><th>节次</th>${DAY_NAMES.slice(1, 6).map(d => `<th>${d}</th>`).join('')}</tr></thead>
+        <tbody>`;
+
+      for (let s = 1; s <= 4; s++) {
+        html += `<tr><td>${SESSION_NAMES[s]}</td>`;
+        for (let d = 1; d <= 5; d++) {
+          const items = aggregateCellItems(rawGrid[`${d}-${s}`] || []);
+          if (items.length) {
+            html += `<td class="cell has-data" data-day="${d}" data-session="${s}">`;
+            items.forEach(it => {
+              if (it.type === 'combined') {
+                const names = it.classIds.map(cid => className(cid)).filter(Boolean).join('、');
+                html += `<div class="cell-course-item" data-type="combined" data-group-id="${it.groupId}" data-day="${d}" data-session="${s}">
+              <div class="cell-course">${esc(courseName(it.entry.courseId))}<span class="badge">合班</span></div>
+              ${it.entry.teacherId ? `<div class="cell-meta">👨‍🏫 ${esc(teacherName(it.entry.teacherId))}</div>` : ''}
+              <div class="cell-meta">👥 ${esc(names)}</div>
+            </div>`;
+              } else {
+                html += `<div class="cell-course-item" data-type="local" data-class-id="${it.classId}" data-day="${d}" data-session="${s}">
+              <div class="cell-course">${esc(courseName(it.entry.courseId))}</div>
+              <div class="cell-meta">🏫 ${esc(className(it.classId))}</div>
+              ${it.entry.teacherId ? `<div class="cell-meta">👨‍🏫 ${esc(teacherName(it.entry.teacherId))}</div>` : ''}
+            </div>`;
+              }
+            });
+            html += `</td>`;
+          } else {
+            html += `<td class="cell empty" style="cursor:default;color:var(--success)">空闲</td>`;
+          }
+        }
+        html += '</tr>';
+      }
+      html += `</tbody></table></div>`;
+      $('#main').innerHTML = html;
+
+      $('#roomSel').addEventListener('change', e => {
+        STATE.editClassroomId = Number(e.target.value);
+        renderEditClassroom();
+      });
+
+      $$('.cell-course-item').forEach(el => {
+        el.addEventListener('click', ev => {
+          ev.stopPropagation();
+          const day = Number(el.dataset.day);
+          const session = Number(el.dataset.session);
+          if (el.dataset.type === 'combined') openEntryEditor(null, day, session, { combinedGroupId: Number(el.dataset.groupId) });
+          else openEntryEditor(Number(el.dataset.classId), day, session);
+        });
+      });
+    }
+    /* ============================================================
+       视图 4：字典管理
+       ============================================================ */
+    const DICT_CONF = {
+      teachers: { title: '教师', cols: [['ID', 'id'], ['姓名', 'name'], ['公共课', 'isPublic']] },
+      courses: { title: '课程', cols: [['ID', 'id'], ['课程名', 'name']] },
+      classes: { title: '班级', cols: [['ID', 'id'], ['班级名', 'name'], ['年级', 'grade']] },
+      classrooms: { title: '教室', cols: [['ID', 'id'], ['教室名', 'name'], ['类型', 'type']] },
+      combinedGroups: { title: '合班组', cols: [['ID', 'id'], ['名称', 'name'], ['成员班级', 'classIds']] }
+    };
+
+    function renderDict(type) {
+      const conf = DICT_CONF[type];
+      const list = STATE.data[type];
+      let html = `
+    <div class="view-head">
+      <div class="view-title">字典管理 · ${conf.title} <span style="font-size:12.5px;color:var(--muted);font-weight:500">（${list.length} 条）</span></div>
+      <div class="view-tools"><button class="btn btn-primary" id="addBtn">+ 新增${conf.title}</button></div>
+    </div>
+    <div class="panel" style="padding:0;overflow:hidden">
+      <table class="tbl">
+        <thead><tr>${conf.cols.map(([t]) => `<th>${t}</th>`).join('')}<th style="width:130px">操作</th></tr></thead><tbody>`;
+      if (!list.length) {
+        html += `<tr><td class="empty-row" colspan="${conf.cols.length + 1}">暂无数据，点击右上角「+ 新增${conf.title}」开始</td></tr>`;
+      } else {
+        list.forEach(item => {
+          html += '<tr>';
+          conf.cols.forEach(([, key]) => {
+            if (key === 'id') html += `<td class="id-cell">${item.id}</td>`;
+            else if (key === 'isPublic') html += `<td>${item.isPublic ? '<span style="color:var(--success);font-weight:700">是</span>' : '<span style="color:var(--muted)">否</span>'}</td>`;
+            else if (key === 'classIds') html += `<td>${(item.classIds || []).map(cid => esc(className(cid))).join('、') || '<span style="color:var(--muted)">—</span>'}</td>`;
+            else html += `<td>${esc(item[key] || '')}</td>`;
+          });
+          html += `<td class="ops">
+        <button class="btn btn-ghost" data-act="edit" data-id="${item.id}" style="padding:4px 10px;font-size:12px">编辑</button>
+        <button class="btn btn-danger" data-act="del" data-id="${item.id}" style="padding:4px 10px;font-size:12px">删除</button>
+      </td></tr>`;
+        });
+      }
+      html += `</tbody></table></div>`;
+      $('#main').innerHTML = html;
+      $('#addBtn').onclick = () => openDictEditor(type, null);
+      $$('[data-act="edit"]').forEach(b => b.onclick = () => openDictEditor(type, Number(b.dataset.id)));
+      $$('[data-act="del"]').forEach(b => b.onclick = () => tryDeleteDictItem(type, Number(b.dataset.id)));
+    }
+
+    function openDictEditor(type, id) {
+      const list = STATE.data[type];
+      const isNew = id == null;
+      const item = isNew ? {} : (list.find(x => x.id === id) || {});
+      const conf = DICT_CONF[type];
+      const next = isNew ? nextId(list) : id;
+      let body = `<div class="form-grid">
+    <div class="form-row"><label>ID</label><input id="fId" type="number" value="${next}" ${isNew ? 'readonly' : ''}></div>`;
+      if (type === 'teachers') {
+        body += `<div class="form-row"><label>姓名</label><input id="fName" value="${esc(item.name || '')}" placeholder="如 贾雨欣"></div>
+      <div class="form-row"><label>公共课</label><label style="text-align:left;font-weight:400;color:var(--text)"><input type="checkbox" id="fPublic" ${item.isPublic ? 'checked' : ''} style="margin-right:6px;width:auto">是（勾选后此教师不出现在教师下拉里）</label></div>`;
+      } else if (type === 'courses') {
+        body += `<div class="form-row"><label>课程名</label><input id="fName" value="${esc(item.name || '')}" placeholder="如 机械基础"></div>`;
+      } else if (type === 'classes') {
+        body += `<div class="form-row"><label>班级名</label><input id="fName" value="${esc(item.name || '')}" placeholder="如 25计应1班"></div>
+      <div class="form-row"><label>年级</label><input id="fGrade" value="${esc(item.grade || '')}" placeholder="如 25"></div>`;
+      } else if (type === 'classrooms') {
+        body += `<div class="form-row"><label>教室名</label><input id="fName" value="${esc(item.name || '')}" placeholder="如 机房3"></div>
+      <div class="form-row"><label>类型</label><select id="fType">${ROOM_TYPES.map(t => `<option value="${t}" ${item.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
+      } else if (type === 'combinedGroups') {
+        body += `<div class="form-row"><label>名称</label><input id="fName" value="${esc(item.name || '')}" placeholder="留空则自动生成"></div>
+      <div class="form-row" style="align-items:flex-start"><label style="padding-top:8px">成员班级</label>
+      <div class="check-list" id="fClassIds">${STATE.data.classes.map(c => `<label><input type="checkbox" value="${c.id}" ${(item.classIds || []).includes(c.id) ? 'checked' : ''}>${esc(c.name)}</label>`).join('') || '<div style="color:var(--muted);padding:10px;text-align:center">暂无班级可选</div>'}</div></div>`;
+      }
+      body += `</div>`;
+
+      openModal({
+        title: (isNew ? '新增' : '编辑') + conf.title, body, wide: type === 'combinedGroups',
+        foot: `<button class="btn btn-ghost" id="mCancel">取消</button><button class="btn btn-primary" id="mOk">${isNew ? '创建' : '保存'}</button>`,
+        onMount: () => {
+          $('#mCancel').onclick = closeModal;
+          $('#mOk').onclick = () => {
+            const newId = Number($('#fId').value);
+            if (!newId || list.some(x => x.id === newId && x.id !== id)) { alert('ID 已存在或无效'); return; }
+            const obj = { id: newId };
+            if (type === 'teachers') { obj.name = $('#fName').value.trim(); obj.isPublic = $('#fPublic').checked; if (!obj.name) return alert('姓名必填'); }
+            else if (type === 'courses') { obj.name = $('#fName').value.trim(); if (!obj.name) return alert('课程名必填'); }
+            else if (type === 'classes') { obj.name = $('#fName').value.trim(); obj.grade = $('#fGrade').value.trim(); if (!obj.name) return alert('班级名必填'); }
+            else if (type === 'classrooms') { obj.name = $('#fName').value.trim(); obj.type = $('#fType').value; if (!obj.name) return alert('教室名必填'); }
+            else if (type === 'combinedGroups') {
+              obj.classIds = $$('#fClassIds input:checked').map(i => Number(i.value));
+              obj.name = $('#fName').value.trim() || (obj.classIds.length ? obj.classIds.map(cid => className(cid)).join(' + ') : '');
+              if (obj.classIds.length < 2) return alert('合班组至少需要 2 个班级');
+            }
+            pushUndo();
+            if (isNew) list.push(obj);
+            else { const i = list.findIndex(x => x.id === id); if (i >= 0) list[i] = obj; }
+            if (!isNew && id !== newId) cascadeRenameId(type, id, newId);
+            closeModal(); renderDict(type);
+          };
+        }
+      });
+    }
+
+    function cascadeRenameId(type, oldId, newId) {
+      if (type === 'classes') {
+        if (STATE.data.schedule[oldId]) { STATE.data.schedule[newId] = STATE.data.schedule[oldId]; delete STATE.data.schedule[oldId]; }
+        STATE.data.combinedGroups.forEach(g => {
+          g.classIds = (g.classIds || []).map(cid => cid === oldId ? newId : cid);
+        });
+        return;
+      }
+      const fk = { teachers: 'teacherId', courses: 'courseId', classrooms: 'classroomId', combinedGroups: 'combinedGroupId' }[type];
+      if (!fk) return;
+      Object.values(STATE.data.schedule).forEach(days => Object.values(days).forEach(sess => Object.values(sess).forEach(e => {
+        if (e && e[fk] === oldId) e[fk] = newId;
+      })));
+      STATE.data.externalEntries.forEach(e => { if (e[fk] === oldId) e[fk] = newId; });
+    }
+
+    function tryDeleteDictItem(type, id) {
+      let refs = 0;
+      const fk = { teachers: 'teacherId', courses: 'courseId', classes: null, classrooms: 'classroomId', combinedGroups: 'combinedGroupId' }[type];
+      if (type === 'classes') {
+        if (STATE.data.schedule[id]) refs += Object.values(STATE.data.schedule[id]).reduce((s, d) => s + Object.keys(d).length, 0);
+        STATE.data.combinedGroups.forEach(g => { if ((g.classIds || []).includes(id)) refs++; });
+      } else if (fk) {
+        Object.values(STATE.data.schedule).forEach(days => Object.values(days).forEach(sess => Object.values(sess).forEach(e => {
+          if (e && e[fk] === id) refs++;
+        })));
+        STATE.data.externalEntries.forEach(e => { if (e[fk] === id) refs++; });
+      }
+      const item = STATE.data[type].find(x => x.id === id);
+      if (!item) return;
+      let msg = `确定要删除「${item.name || '#' + id}」吗？`;
+      if (refs) msg += `\n\n⚠ 有 ${refs} 处引用，删除后会同时清理这些引用。`;
+      if (!confirm(msg)) return;
+      pushUndo();
+      STATE.data[type] = STATE.data[type].filter(x => x.id !== id);
+      if (type === 'classes') {
+        delete STATE.data.schedule[id];
+        STATE.data.combinedGroups = STATE.data.combinedGroups.map(g => {
+          const kept = (g.classIds || []).filter(cid => cid !== id);
+          if (kept.length < 2) return null;
+          return { ...g, classIds: kept };
+        }).filter(Boolean);
+      } else if (fk) {
+        Object.values(STATE.data.schedule).forEach(days => Object.values(days).forEach(sess => Object.values(sess).forEach(e => {
+          if (e && e[fk] === id) e[fk] = null;
+        })));
+        STATE.data.externalEntries = STATE.data.externalEntries.filter(e => e[fk] !== id);
+      }
+      renderDict(type);
+    }
+
+    /* ============================================================
+       视图 5：外系课
+       ============================================================ */
+    function renderExternal() {
+      const list = STATE.data.externalEntries;
+      let html = `
+    <div class="view-head">
+      <div class="view-title">外系课管理 <span style="font-size:12.5px;color:var(--muted);font-weight:500">（${list.length} 条）</span></div>
+      <div class="view-tools"><button class="btn btn-primary" id="addBtn">+ 新增外系课</button></div>
+    </div>
+    <div class="panel" style="padding:0;overflow:hidden">
+      <table class="tbl">
+        <thead><tr>
+          <th style="width:52px">#</th><th>教师</th><th style="width:70px">星期</th><th style="width:80px">节次</th>
+          <th>课程</th><th>班级</th><th>教室</th><th style="width:130px">操作</th>
+        </tr></thead><tbody>`;
+      if (!list.length) {
+        html += `<tr><td class="empty-row" colspan="8">暂无外系课，点击右上角「+ 新增外系课」</td></tr>`;
+      } else {
+        const sorted = list.map((e, i) => ({ ...e, _i: i })).sort((a, b) =>
+          (a.teacherId - b.teacherId) || (a.day - b.day) || (a.session - b.session));
+        sorted.forEach(e => {
+          html += `<tr>
+        <td class="id-cell">${e._i + 1}</td>
+        <td>${esc(teacherName(e.teacherId))}</td>
+        <td>${DAY_NAMES[e.day] || '—'}</td>
+        <td>${SESSION_NAMES[e.session] || '—'}</td>
+        <td>${esc(courseName(e.courseId))}</td>
+        <td>${esc(e.className)}</td>
+        <td>${esc(e.classroomName) || '<span style="color:var(--muted)">未指定</span>'}</td>
+        <td class="ops">
+          <button class="btn btn-ghost" data-act="edit" data-idx="${e._i}" style="padding:4px 10px;font-size:12px">编辑</button>
+          <button class="btn btn-danger" data-act="del" data-idx="${e._i}" style="padding:4px 10px;font-size:12px">删除</button>
+        </td></tr>`;
+        });
+      }
+      html += `</tbody></table></div>`;
+      $('#main').innerHTML = html;
+      $('#addBtn').onclick = () => openExternalEditor(null);
+      $$('[data-act="edit"]').forEach(b => b.onclick = () => openExternalEditor(Number(b.dataset.idx)));
+      $$('[data-act="del"]').forEach(b => b.onclick = () => {
+        const idx = Number(b.dataset.idx);
+        const e = STATE.data.externalEntries[idx];
+        if (!confirm(`确定要删除「${teacherName(e.teacherId)} · ${DAY_NAMES[e.day]} ${SESSION_NAMES[e.session]} ${courseName(e.courseId)}」吗？`)) return;
+        pushUndo();
+        STATE.data.externalEntries.splice(idx, 1);
+        renderExternal();
+      });
+    }
+
+    function openExternalEditor(idx) {
+      const isNew = idx == null;
+      const cur = isNew ? { day: 1, session: 1 } : STATE.data.externalEntries[idx];
+      const body = `
+    <div class="form-grid">
+      <div class="form-row"><label>教师</label><select id="eT">${STATE.data.teachers.map(t => `<option value="${t.id}" ${cur.teacherId === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></div>
+      <div class="form-row"><label>星期</label><select id="eD">${[1, 2, 3, 4, 5].map(d => `<option value="${d}" ${cur.day === d ? 'selected' : ''}>${DAY_NAMES[d]}</option>`).join('')}</select></div>
+      <div class="form-row"><label>节次</label><select id="eS">${[1, 2, 3, 4].map(s => `<option value="${s}" ${cur.session === s ? 'selected' : ''}>${SESSION_NAMES[s]}</option>`).join('')}</select></div>
+      <div class="form-row"><label>课程</label><select id="eC">${STATE.data.courses.map(c => `<option value="${c.id}" ${cur.courseId === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+      <div class="form-row"><label>班级</label><input id="eCN" value="${esc(cur.className || '')}" placeholder="如 26机电一体化1班"></div>
+      <div class="form-row"><label>教室</label><input id="eRN" value="${esc(cur.classroomName || '')}" placeholder="如 416，可留空"></div>
+    </div>
+    <div class="form-hint">外系课的班级/教室直接填文字，不需要先创建字典</div>`;
+      openModal({
+        title: isNew ? '新增外系课' : '编辑外系课', body, wide: true,
+        foot: `<button class="btn btn-ghost" id="mCancel">取消</button><button class="btn btn-primary" id="mOk">${isNew ? '创建' : '保存'}</button>`,
+        onMount: () => {
+          $('#mCancel').onclick = closeModal;
+          $('#mOk').onclick = () => {
+            const obj = {
+              teacherId: Number($('#eT').value),
+              day: Number($('#eD').value),
+              session: Number($('#eS').value),
+              courseId: Number($('#eC').value),
+              className: $('#eCN').value.trim() || '外系班级',
+              classroomName: $('#eRN').value.trim()
+            };
+            if (!obj.teacherId || !obj.courseId) { alert('请选择教师和课程'); return; }
+            pushUndo();
+            if (isNew) STATE.data.externalEntries.push(obj);
+            else STATE.data.externalEntries[idx] = obj;
+            closeModal(); refreshCurrentView();
+          };
+        }
+      });
+    }
+
+    /* ============================================================
+       视图 6：Excel 导入
+       ============================================================ */
+    function renderImportExcel() {
+      const ctx = STATE.importCtx;
+      let html = '<div class="view-head"><div class="view-title">Excel 导入</div></div>';
+
+      // 步骤 1
+      html += `<div class="import-step ${ctx && ctx.workbook ? 'inactive' : ''}">
+    <h3><span class="step-num">1</span>选择 Excel 文件</h3>
+    <div class="file-zone" id="fileZone">
+      <p><b>点击选择</b> 或拖拽 .xlsx / .xls / .xlsm 文件</p>
+      <p>可以包含多个工作表，导入时会让你选择</p>
+      ${ctx && ctx.fileName ? `<p style="color:var(--success);font-weight:600;margin-top:8px">✓ ${esc(ctx.fileName)}</p>` : ''}
+    </div>
+    <input type="file" id="excelIn" accept=".xlsx,.xls,.xlsm" hidden>
+  </div>`;
+
+      // 步骤 2
+      if (ctx && ctx.workbook) {
+        html += `<div class="import-step ${ctx.preview ? 'inactive' : ''}">
+      <h3><span class="step-num">2</span>选择工作表 & 导入模式</h3>
+      <div class="form-row" style="grid-template-columns:100px 1fr">
+        <label>工作表</label>
+        <select id="sheetSel">${ctx.sheetNames.map(n => `<option ${n === ctx.sheetName ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+      </div>
+      <div class="form-row" style="grid-template-columns:100px 1fr;margin-top:12px">
+        <label>导入模式</label>
+        <div class="import-radio">
+          <label class="${ctx.mode === 'replace' ? 'checked' : ''}"><input type="radio" name="imode" value="replace" ${ctx.mode === 'replace' ? 'checked' : ''}>覆盖所有数据</label>
+          <label class="${ctx.mode === 'merge' ? 'checked' : ''}"><input type="radio" name="imode" value="merge" ${ctx.mode === 'merge' ? 'checked' : ''}>合并到现有课表</label>
+          <label class="${ctx.mode === 'external' ? 'checked' : ''}"><input type="radio" name="imode" value="external" ${ctx.mode === 'external' ? 'checked' : ''}>作为外系课追加</label>
+        </div>
+      </div>
+            <div style="margin-top:12px">
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;cursor:pointer;padding:10px 12px;background:#f8fafc;border-radius:8px;line-height:1.6">
+          <input type="checkbox" id="autoCombineChk" ${ctx.autoCombine !== false ? 'checked' : ''} style="width:auto;margin:0;margin-top:3px;flex-shrink:0">
+          <span><b>自动识别合班课</b>
+            <span style="display:block;color:var(--muted);font-size:12px;font-weight:500;margin-top:2px">
+              同一时段、同教师、同课程出现在 2 个及以上班级 → 自动创建合班组并关联
+            </span>
+          </span>
+        </label>
+      </div>
+      <div class="form-hint">
+        <b>覆盖所有数据</b>：清空当前课表，完全按 Excel 重建<br>
+        <b>合并到现有课表</b>：按班级合并，同格子会覆盖<br>
+        <b>作为外系课追加</b>：所有条目进外系课，不进总表
+      </div>
+      <button class="btn btn-primary" id="parseBtn" style="margin-top:14px">解析预览 →</button>
+    </div>`;
+      }
+
+      // 步骤 3
+      if (ctx && ctx.preview) {
+        const total = ctx.preview.length;
+        const valid = ctx.preview.filter(p => !p.removed).length;
+        html += `<div class="import-step">
+      <h3><span class="step-num">3</span>核对识别结果</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
+        <span style="color:var(--muted);font-size:12.5px">共 <b style="color:var(--text)">${total}</b> 条 · 有效 <b style="color:var(--success)">${valid}</b></span>
+        <div style="flex:1"></div>
+        <button class="btn btn-ghost" id="backBtn" style="padding:5px 12px;font-size:12px">← 重新选择</button>
+        <button class="btn btn-primary" id="applyBtn">✓ 确认导入（${valid} 条）</button>
+      </div>
+      <div class="preview-scroll">
+        <table class="preview-table">
+          <thead><tr>
+            <th>班级</th><th>时段</th><th>课程</th><th>教师</th><th>教室</th><th>周次</th><th style="width:130px">操作</th>
+          </tr></thead><tbody>`;
+
+        ctx.preview.forEach((p, i) => {
+          const teacherNew = p.teacher && !STATE.data.teachers.find(t => t.name === p.teacher);
+          const courseNew = p.course && !STATE.data.courses.find(c => c.name === p.course);
+          const roomNew = p.classroom && !STATE.data.classrooms.find(r => r.name === p.classroom);
+          const cls = p.removed ? 'removed' : (!p.course ? 'err' : '');
+          html += `<tr class="${cls}">
+        <td>${esc(p.className)}</td>
+        <td style="white-space:nowrap">${DAY_NAMES[p.day]} ${SESSION_NAMES[p.session]}</td>
+        <td>${esc(p.course || '')}${courseNew ? '<span class="tag-new">新增</span>' : ''}</td>
+        <td>${esc(p.teacher || '')}${teacherNew ? '<span class="tag-new">新增</span>' : ''}</td>
+        <td>${esc(p.classroom || '')}${roomNew ? '<span class="tag-new">新增</span>' : ''}</td>
+        <td>${esc(p.weekRange || '')}</td>
+        <td class="ops" style="white-space:nowrap">
+          <button class="btn btn-ghost" data-act="edit" data-idx="${i}" style="padding:3px 8px;font-size:11.5px">编辑</button>
+          <button class="btn ${p.removed ? '' : 'btn-danger'}" data-act="toggle" data-idx="${i}" style="padding:3px 8px;font-size:11.5px">${p.removed ? '恢复' : '删除'}</button>
+        </td></tr>`;
+        });
+
+        html += `</tbody></table></div></div>`;
+      }
+
+      $('#main').innerHTML = html;
+
+      const fileZone = $('#fileZone');
+      const excelIn = $('#excelIn');
+      if (fileZone) {
+        fileZone.addEventListener('click', () => excelIn.click());
+        fileZone.addEventListener('dragover', e => { e.preventDefault(); fileZone.style.borderColor = 'var(--primary)'; });
+        fileZone.addEventListener('dragleave', () => { fileZone.style.borderColor = ''; });
+        fileZone.addEventListener('drop', e => {
+          e.preventDefault(); fileZone.style.borderColor = '';
+          const f = e.dataTransfer.files[0];
+          if (f) loadExcelFile(f);
+        });
+        excelIn.addEventListener('change', e => { if (e.target.files[0]) loadExcelFile(e.target.files[0]); });
+      }
+
+      if (ctx && ctx.workbook) {
+        $('#sheetSel')?.addEventListener('change', e => { STATE.importCtx.sheetName = e.target.value; });
+        $$('.import-radio input').forEach(r => r.addEventListener('change', e => {
+          STATE.importCtx.mode = e.target.value;
+          $$('.import-radio label').forEach(l => l.classList.remove('checked'));
+          e.target.closest('label').classList.add('checked');
+        }));
+        const ac = $('#autoCombineChk');
+        if (ac) {
+          ac.addEventListener('change', e => { STATE.importCtx.autoCombine = e.target.checked; });
+        }
+        $('#parseBtn')?.addEventListener('click', parseAndPreview);
+      }
+
+      if (ctx && ctx.preview) {
+        $$('[data-act="edit"]').forEach(b => b.onclick = () => openPreviewEditor(Number(b.dataset.idx)));
+        $$('[data-act="toggle"]').forEach(b => b.onclick = () => {
+          const i = Number(b.dataset.idx);
+          STATE.importCtx.preview[i].removed = !STATE.importCtx.preview[i].removed;
+          renderImportExcel();
+        });
+        $('#backBtn')?.addEventListener('click', () => { STATE.importCtx.preview = null; renderImportExcel(); });
+        $('#applyBtn')?.addEventListener('click', applyImport);
+      }
+    }
+
+    async function loadExcelFile(file) {
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+        STATE.importCtx = {
+          workbook: wb, fileName: file.name, sheetNames: wb.SheetNames,
+          sheetName: wb.SheetNames[0], preview: null, mode: 'merge',
+          autoCombine: true
+        };
+        renderImportExcel();
+      } catch (err) {
+        alert('Excel 解析失败：' + err.message);
+      }
+    }
+
+    function parseAndPreview() {
+      const ctx = STATE.importCtx;
+      try {
+        const ws = ctx.workbook.Sheets[ctx.sheetName];
+        if (!ws) throw new Error('工作表不存在');
+        const matrix = sheetToMatrix(ws);
+        const raw = parseSheetV8(matrix, ctx.sheetName);
+        if (!raw || !raw.classes.length) throw new Error('未识别到班级表头，请确认表格有「班级」表头行');
+
+        // 收集教师候选
+        const candidates = new Set();
+        raw.classes.forEach(c => collectTeacherCandidates([c]).forEach(x => candidates.add(x)));
+        STATE.data.teachers.forEach(t => candidates.add(t.name));
+
+        const parseCtx = { knownTeachers: candidates, keepWeekInName: true };
+        const preview = [];
+        raw.classes.forEach(blk => {
+          blk.cells.forEach(cell => {
+            const info = parseCell(cell.raw, parseCtx);
+            if (!info) return;
+            preview.push({
+              className: blk.name, day: cell.day, session: cell.slot,
+              course: info.course, teacher: info.teacher,
+              weekRange: info.weekRange, combined: info.combined || [],
+              classroom: cell.classroom || '', removed: false
+            });
+          });
+        });
+
+        if (!preview.length) throw new Error('未识别到任何课程条目');
+        ctx.preview = preview;
+        renderImportExcel();
+      } catch (err) {
+        alert('解析失败：' + err.message);
+        console.error(err);
+      }
+    }
+
+    function openPreviewEditor(idx) {
+      const p = STATE.importCtx.preview[idx];
+      const body = `
+    <div class="form-grid">
+      <div class="form-row"><label>班级</label><input id="pClass" value="${esc(p.className)}"></div>
+      <div class="form-row"><label>星期</label><select id="pDay">${[1, 2, 3, 4, 5].map(d => `<option value="${d}" ${p.day === d ? 'selected' : ''}>${DAY_NAMES[d]}</option>`).join('')}</select></div>
+      <div class="form-row"><label>节次</label><select id="pSession">${[1, 2, 3, 4].map(s => `<option value="${s}" ${p.session === s ? 'selected' : ''}>${SESSION_NAMES[s]}</option>`).join('')}</select></div>
+      <div class="form-row"><label>课程</label><input id="pCourse" value="${esc(p.course || '')}" list="dlCourses"><datalist id="dlCourses">${STATE.data.courses.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist></div>
+      <div class="form-row"><label>教师</label><input id="pTeacher" value="${esc(p.teacher || '')}" list="dlTeachers"><datalist id="dlTeachers">${STATE.data.teachers.map(t => `<option value="${esc(t.name)}">`).join('')}</datalist></div>
+      <div class="form-row"><label>教室</label><input id="pClassroom" value="${esc(p.classroom || '')}" list="dlRooms"><datalist id="dlRooms">${STATE.data.classrooms.map(r => `<option value="${esc(r.name)}">`).join('')}</datalist></div>
+      <div class="form-row"><label>周次</label><input id="pWeek" value="${esc(p.weekRange || '')}"></div>
+    </div>
+    <div class="form-hint">输入新名字会自动创建对应字典项。留空则不填。</div>`;
+      openModal({
+        title: '编辑导入条目', body, wide: true,
+        foot: `<button class="btn btn-ghost" id="mCancel">取消</button><button class="btn btn-primary" id="mOk">确定</button>`,
+        onMount: () => {
+          $('#mCancel').onclick = closeModal;
+          $('#mOk').onclick = () => {
+            p.className = $('#pClass').value.trim();
+            p.day = Number($('#pDay').value);
+            p.session = Number($('#pSession').value);
+            p.course = $('#pCourse').value.trim();
+            p.teacher = $('#pTeacher').value.trim();
+            p.classroom = $('#pClassroom').value.trim();
+            p.weekRange = $('#pWeek').value.trim();
+            closeModal(); renderImportExcel();
+          };
+        }
+      });
+    }
+    /* 扫描 schedule，找出「同 day-session、同 teacherId、同 courseId、涉及 ≥2 个班级且尚未进入合班组」的条目，
+       自动创建合班组并把 combinedGroupId 回填 */
+    function applyAutoCombinedGroups() {
+      const d = STATE.data;
+      const groups = new Map();   // key -> [{classId, day, session, entry}]
+
+      Object.keys(d.schedule).forEach(cidStr => {
+        const cid = Number(cidStr);
+        const byDay = d.schedule[cidStr];
+        if (!byDay) return;
+        Object.keys(byDay).forEach(dayStr => {
+          const day = Number(dayStr);
+          const bySess = byDay[dayStr];
+          if (!bySess) return;
+          Object.keys(bySess).forEach(sessStr => {
+            const session = Number(sessStr);
+            const e = bySess[sessStr];
+            if (!e || !e.courseId || !e.teacherId) return;
+            if (e.combinedGroupId) return;  // 已属合班组，跳过
+            const k = `${day}-${session}|${e.courseId}|${e.teacherId}`;
+            if (!groups.has(k)) groups.set(k, []);
+            groups.get(k).push({ classId: cid, day, session, entry: e });
+          });
+        });
+      });
+
+      let createdCount = 0, updatedCount = 0;
+
+      groups.forEach(items => {
+        if (items.length < 2) return;
+        const classIds = [...new Set(items.map(x => x.classId))].sort((a, b) => a - b);
+        if (classIds.length < 2) return;
+
+        // 找已有完全匹配的合班组
+        const existing = d.combinedGroups.find(g => {
+          const gIds = (g.classIds || []).slice().sort((a, b) => a - b);
+          if (gIds.length !== classIds.length) return false;
+          return gIds.every((v, i) => v === classIds[i]);
+        });
+
+        let gid;
+        if (existing) {
+          gid = existing.id;
+        } else {
+          const name = classIds.map(cid => className(cid)).join(' + ');
+          gid = nextId(d.combinedGroups);
+          d.combinedGroups.push({ id: gid, name, classIds });
+          createdCount++;
+        }
+
+        // 回填 combinedGroupId
+        items.forEach(it => { it.entry.combinedGroupId = gid; updatedCount++; });
+      });
+
+      return { createdCount, updatedCount };
+    }
+    function applyImport() {
+      const ctx = STATE.importCtx;
+      const preview = ctx.preview.filter(p => !p.removed);
+      if (!preview.length) { alert('没有可导入的条目'); return; }
+      pushUndo();
+
+      if (ctx.mode === 'replace') {
+        STATE.data.schedule = {};
+        STATE.data.externalEntries = [];
+      }
+
+      let count = 0;
+      if (ctx.mode === 'external') {
+        for (const p of preview) {
+          const tId = ensureTeacher(p.teacher);
+          const cId = ensureCourse(p.course);
+          if (!tId || !cId) continue;
+          STATE.data.externalEntries.push({
+            teacherId: tId, day: p.day, session: p.session,
+            courseId: cId, className: p.className, classroomName: p.classroom || ''
+          });
+          count++;
+        }
+      } else {
+        for (const p of preview) {
+          const clsId = ensureClass(p.className);
+          const coId = ensureCourse(p.course);
+          const tId = p.teacher ? ensureTeacher(p.teacher) : null;
+          const rId = p.classroom ? ensureClassroom(p.classroom) : null;
+          if (!clsId || !coId) continue;
+          if (!STATE.data.schedule[clsId]) STATE.data.schedule[clsId] = {};
+          if (!STATE.data.schedule[clsId][p.day]) STATE.data.schedule[clsId][p.day] = {};
+          const entry = { courseId: coId, teacherId: tId, classroomId: rId, combinedGroupId: null };
+          if (p.weekRange) entry.weekRange = p.weekRange;
+          STATE.data.schedule[clsId][p.day][p.session] = entry;
+          count++;
+        }
+      }
+
+      // ★ 自动合班（仅覆盖 / 合并模式，外系课不参与）
+      let combineInfo = null;
+      if (ctx.mode !== 'external' && ctx.autoCombine !== false) {
+        combineInfo = applyAutoCombinedGroups();
+      }
+
+      STATE.importCtx = null;
+      STATE.editClassId = STATE.data.classes[0]?.id || null;
+      STATE.view = 'editClass';
+      $$('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.view === 'editClass'));
+      renderView(); updateStatusBar();
+
+      let msg = `已导入 ${count} 条`;
+      if (combineInfo && (combineInfo.createdCount || combineInfo.updatedCount)) {
+        msg += ` · 自动合班 ${combineInfo.createdCount} 组（回填 ${combineInfo.updatedCount} 处）`;
+      }
+      toast(msg);
+    }
+
+    /* ============================================================
+       Excel 解析核心（v8 移植）
+       ============================================================ */
+    const norm = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+    const key = v => norm(v).replace(/\s+/g, '').toLowerCase();
+
+    function looksLikeRoom(s) {
+      if (s == null) return false;
+      const t = norm(s);
+      if (!t || t.length > 10) return false;
+      if (/<br\s*\/?>/i.test(String(s)) || /\n/.test(String(s))) return false;
+      for (const h of COURSE_HINTS) if (t.includes(h) && t.length > 4) return false;
+      if (/[A-Za-z]{2,}/.test(t) && /[\u4e00-\u9fa5]/.test(t)) return false;
+      for (const re of ROOM_PATTERNS) if (re.test(t)) return true;
+      return false;
+    }
+    function looksLikeCourse(s) {
+      for (const h of COURSE_HINTS) if (s.includes(h)) return true;
+      return false;
+    }
+
+    function parseCell(raw, ctx) {
+      if (raw == null) return null;
+      const keepWeek = ctx.keepWeekInName !== false;
+      const rawStr = String(raw);
+      let text = rawStr.replace(/<br\s*\/?>/gi, '\n').replace(/\r\n?/g, '\n').trim();
+      if (!text) return null;
+
+      let tokens = [];
+      for (const line of text.split('\n')) {
+        const t = line.trim(); if (!t) continue;
+        for (const p of t.split(RE_MULTI_SPACE)) { const q = p.trim(); if (q) tokens.push(q); }
+      }
+      if (tokens.length === 1 && /\s/.test(tokens[0])) {
+        const parts = tokens[0].split(/\s+/).filter(Boolean);
+        if (parts.length > 1) tokens = parts;
+      }
+      if (!tokens.length) return null;
+
+      const combined = [];
+      let weekRange = null;
+      const rest = [];
+      for (const t of tokens) {
+        let m;
+        if ((m = RE_COMBINED.exec(t))) { combined.push(m[1].trim()); continue; }
+        if ((m = RE_WEEK.exec(t))) { weekRange = `${m[1]}-${m[2]}周`; continue; }
+        rest.push(t);
+      }
+
+      let teacher = null;
+      if (ctx.knownTeachers && ctx.knownTeachers.size) {
+        for (let i = rest.length - 1; i >= 0; i--) {
+          if (ctx.knownTeachers.has(rest[i])) { teacher = rest[i]; rest.splice(i, 1); break; }
+        }
+      }
+      if (!teacher && rest.length >= 2) {
+        const last = rest[rest.length - 1];
+        if (RE_CH_NAME.test(last) && !looksLikeCourse(last)) { teacher = last; rest.pop(); }
+      }
+
+      let course = norm(rest.join(' '));
+      const m2 = RE_WEEK_TAIL.exec(course);
+      if (m2) { course = norm(m2[1]); if (!weekRange) weekRange = norm(m2[2]); }
+      course = course.replace(RE_COMB_INLINE, (_a, p1) => { combined.push(p1.trim()); return ''; });
+      course = norm(course).replace(/^[\s\-–—·、,，.。:：;；]+/, '').replace(/[\s\-–—·、,，.。:：;；]+$/, '');
+
+      if (keepWeek && weekRange && course) course = course + '（' + weekRange + '）';
+      if (!course && !teacher) return null;
+      return { course, teacher, weekRange, combined };
+    }
+
+    function collectTeacherCandidates(rawClasses) {
+      const s = new Set();
+      for (const c of rawClasses) {
+        for (const cell of c.cells) {
+          const text = String(cell.raw).replace(/<br\s*\/?>/gi, '\n');
+          for (const line of text.split('\n')) {
+            const parts = line.trim().split(RE_MULTI_SPACE).filter(Boolean);
+            if (!parts.length) continue;
+            const last = parts[parts.length - 1].trim();
+            if (RE_CH_NAME.test(last) && !looksLikeCourse(last) && !RE_WEEK.test(last) && !RE_COMBINED.test(last)) s.add(last);
+          }
+        }
+      }
+      return s;
+    }
+
+    function sheetToMatrix(ws) {
+      const ref = ws['!ref'];
+      if (!ref) return null;
+      const range = XLSX.utils.decode_range(ref);
+      const rows = range.e.r - range.s.r + 1;
+      const cols = range.e.c - range.s.c + 1;
+      const m = Array.from({ length: rows }, () => new Array(cols).fill(null));
+      for (let R = range.s.r; R <= range.e.r; R++) {
+        for (let C = range.s.c; C <= range.e.c; C++) {
+          const cell = ws[XLSX.utils.encode_cell({ r: R, c: C })];
+          if (cell && cell.v !== undefined && cell.v !== null && cell.v !== '') {
+            m[R - range.s.r][C - range.s.c] = cell.v;
+          }
+        }
+      }
+      for (const mg of (ws['!merges'] || [])) {
+        const r1 = mg.s.r - range.s.r, c1 = mg.s.c - range.s.c;
+        const r2 = mg.e.r - range.s.r, c2 = mg.e.c - range.s.c;
+        if (r1 < 0 || c1 < 0) continue;
+        const v = m[r1] && m[r1][c1];
+        if (v === null || v === undefined) continue;
+        for (let r = r1; r <= r2 && r < rows; r++)
+          for (let c = c1; c <= c2 && c < cols; c++) m[r][c] = v;
+      }
+      return m;
+    }
+
+    function parseSheetV8(matrix, sheetName) {
+      if (!matrix || !matrix.length) return null;
+      const rows = matrix.length;
+      const cols = matrix.reduce((mx, r) => Math.max(mx, r.length), 0);
+
+      let headerRow = -1, classCol = -1;
+      outer:
+      for (let r = 0; r < Math.min(rows, 30); r++) {
+        for (let c = 0; c < cols; c++) {
+          if (norm(matrix[r][c]) === '班级') { headerRow = r; classCol = c; break outer; }
+        }
+      }
+      if (headerRow < 0) return null;
+
+      const dayCols = new Map();
+      for (let c = classCol + 1; c < cols; c++) {
+        const v = norm(matrix[headerRow][c]);
+        if (['周一', '周二', '周三', '周四', '周五'].includes(v) && !dayCols.has(v)) dayCols.set(v, c);
+      }
+      if (!dayCols.size) return null;
+
+      let dataStart = headerRow + 1;
+      const nextRow = matrix[headerRow + 1] || [];
+      for (let c = 0; c < cols; c++) {
+        if (RE_SLOT_HEAD.test(norm(nextRow[c]))) { dataStart = headerRow + 2; break; }
+      }
+
+      const blocks = [];
+      let cur = null;
+      for (let r = dataStart; r < rows; r++) {
+        const name = norm(matrix[r][classCol]);
+        if (name) {
+          if (!cur || cur.name !== name) { cur = { name, rows: [] }; blocks.push(cur); }
+        }
+        if (cur) cur.rows.push(r);
+      }
+
+      const classes = [];
+      for (const blk of blocks) {
+        const cells = [];
+        for (const [dayName, c0] of dayCols) {
+          const day = ['周一', '周二', '周三', '周四', '周五'].indexOf(dayName) + 1;
+          for (let s = 0; s < 4; s++) {
+            const col = c0 + s;
+            if (col >= cols) continue;
+            let rawCourse = null, classroom = null;
+            for (const r of blk.rows) {
+              const row = matrix[r]; if (!row) continue;
+              const rawV = row[col];
+              if (rawV === null || rawV === undefined) continue;
+              const v = norm(String(rawV));
+              if (!v) continue;
+              if (looksLikeRoom(v)) { if (!classroom) classroom = v; continue; }
+              if (!rawCourse) rawCourse = String(rawV);
+            }
+            if (!rawCourse) continue;
+            cells.push({ day, slot: s + 1, raw: rawCourse, classroom });
+          }
+        }
+        classes.push({ name: blk.name, cells });
+      }
+
+      return { sheetName, classes };
+    }
+
+    /* ============================================================
+       视图 7：JSON 输出
+       ============================================================ */
+    let outputMode = 'pretty';
+    function renderOutput() {
+      const html = `
+    <div class="view-head">
+      <div class="view-title">JSON 输出</div>
+      <div class="view-tools">
+        <button class="btn btn-ghost" data-mode="pretty">格式化</button>
+        <button class="btn btn-ghost" data-mode="min">压缩</button>
+        <button class="btn btn-ghost" data-mode="escape">转义安全版</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="out-actions">
+        <button class="btn btn-primary" id="outCopy">📋 复制</button>
+        <button class="btn" id="outDownload">💾 下载 .json</button>
+        <span style="color:var(--muted);font-size:12px;align-self:center" id="outInfo"></span>
+      </div>
+      <textarea class="json-area" id="jsonText" readonly></textarea>
+    </div>`;
+      $('#main').innerHTML = html;
+
+      const textarea = $('#jsonText');
+      const render = mode => {
+        outputMode = mode;
+        $$('.view-tools .btn-ghost').forEach(b => b.classList.toggle('btn-primary', b.dataset.mode === mode));
+        let text;
+        const obj = buildOutputObj();
+        if (mode === 'min') text = JSON.stringify(obj);
+        else if (mode === 'escape') text = JSON.stringify(obj, null, 2).replace(/<\/(script|style)/gi, '<\\/$1');
+        else text = JSON.stringify(obj, null, 2);
+        textarea.value = text;
+        $('#outInfo').textContent = `${text.length.toLocaleString()} 字符 · ${(new Blob([text]).size / 1024).toFixed(1)} KB`;
+      };
+      render(outputMode);
+
+      $$('.view-tools .btn-ghost').forEach(b => b.onclick = () => render(b.dataset.mode));
+      $('#outCopy').onclick = async () => {
+        try { await navigator.clipboard.writeText(textarea.value); toast('已复制'); }
+        catch (e) { textarea.select(); document.execCommand('copy'); toast('已复制'); }
+      };
+      $('#outDownload').onclick = () => {
+        const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+        const blob = new Blob([textarea.value], { type: 'application/json;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `课表数据_${ts}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+      };
+    }
+    /* ============================================================
+       视图 · 内嵌预览
+       ============================================================ */
+    function renderPreview() {
+      // 参数存储
+      if (!STATE.previewOpts) STATE.previewOpts = { type: 'all', grade: '', teacherId: null, classId: null, roomId: null };
+      const opts = STATE.previewOpts;
+
+      // 目标下拉
+      let targetHtml = '';
+      if (opts.type === 'all') {
+        const grades = [...new Set(STATE.data.classes.map(c => c.grade).filter(Boolean))]
+          .sort((a, b) => String(a).localeCompare(String(b), 'zh-CN'));
+        targetHtml = `<label>年级</label>
+      <select id="pvTarget">
+        <option value="">全部年级</option>
+        ${grades.map(g => `<option value="${esc(g)}" ${opts.grade === g ? 'selected' : ''}>${esc(g)} 级</option>`).join('')}
+      </select>`;
+      } else if (opts.type === 'teacher') {
+        const list = STATE.data.teachers;
+        if (!opts.teacherId || !getTeacher(opts.teacherId)) opts.teacherId = list[0]?.id || null;
+        targetHtml = `<label>教师</label>
+      <select id="pvTarget">
+        ${list.map(t => `<option value="${t.id}" ${opts.teacherId === t.id ? 'selected' : ''}>${esc(t.name)}${t.isPublic ? '（公共课）' : ''}</option>`).join('') || '<option>无</option>'}
+      </select>`;
+      } else if (opts.type === 'class') {
+        const list = STATE.data.classes;
+        if (!opts.classId || !getClass(opts.classId)) opts.classId = list[0]?.id || null;
+        targetHtml = `<label>班级</label>
+      <select id="pvTarget">
+        ${list.map(c => `<option value="${c.id}" ${opts.classId === c.id ? 'selected' : ''}>${esc(c.name)}${c.grade ? '（' + esc(c.grade) + '级）' : ''}</option>`).join('') || '<option>无</option>'}
+      </select>`;
+      } else if (opts.type === 'classroom') {
+        const list = STATE.data.classrooms;
+        if (!opts.roomId || !getRoom(opts.roomId)) opts.roomId = list[0]?.id || null;
+        targetHtml = `<label>教室</label>
+      <select id="pvTarget">
+        ${list.map(r => `<option value="${r.id}" ${opts.roomId === r.id ? 'selected' : ''}>${esc(r.name)}${r.type ? '（' + esc(r.type) + '）' : ''}</option>`).join('') || '<option>无</option>'}
+      </select>`;
+      }
+
+      const head = `
+    <div class="view-head">
+      <div class="view-title">内嵌预览</div>
+      <div class="view-tools" style="font-size:12px;color:var(--muted)">这就是贴到 kbcx.html 后的效果</div>
+    </div>
+    <div class="preview-toolbar">
+      <label>视图</label>
+      <select id="pvType">
+        <option value="all" ${opts.type === 'all' ? 'selected' : ''}>全系总课表</option>
+        <option value="teacher" ${opts.type === 'teacher' ? 'selected' : ''}>按教师</option>
+        <option value="class" ${opts.type === 'class' ? 'selected' : ''}>按班级</option>
+        <option value="classroom" ${opts.type === 'classroom' ? 'selected' : ''}>按教室</option>
+      </select>
+      ${targetHtml}
+    </div>`;
+
+      let body = '';
+      if (opts.type === 'all') body = previewAll(opts.grade || '');
+      else if (opts.type === 'teacher') body = previewTeacher(opts.teacherId);
+      else if (opts.type === 'class') body = previewClass(opts.classId);
+      else if (opts.type === 'classroom') body = previewClassroom(opts.roomId);
+
+      $('#main').innerHTML = head + body;
+
+      $('#pvType').addEventListener('change', e => {
+        STATE.previewOpts.type = e.target.value;
+        STATE.previewOpts.grade = '';
+        STATE.previewOpts.teacherId = null;
+        STATE.previewOpts.classId = null;
+        STATE.previewOpts.roomId = null;
+        renderPreview();
+      });
+      const pvTarget = $('#pvTarget');
+      if (pvTarget) {
+        pvTarget.addEventListener('change', e => {
+          const v = e.target.value;
+          if (opts.type === 'all') STATE.previewOpts.grade = v;
+          else if (opts.type === 'teacher') STATE.previewOpts.teacherId = Number(v);
+          else if (opts.type === 'class') STATE.previewOpts.classId = Number(v);
+          else if (opts.type === 'classroom') STATE.previewOpts.roomId = Number(v);
+          renderPreview();
+        });
+      }
+    }
+
+    /* 从 schedule 收集所有条目为平铺数组，附带外系课 */
+    function flattenAllEntries() {
+      const out = [];
+      Object.keys(STATE.data.schedule).forEach(cidStr => {
+        const cid = Number(cidStr);
+        const byDay = STATE.data.schedule[cidStr];
+        if (!byDay) return;
+        Object.keys(byDay).forEach(dayStr => {
+          const day = Number(dayStr);
+          const bySess = byDay[dayStr];
+          if (!bySess) return;
+          Object.keys(bySess).forEach(sessStr => {
+            const session = Number(sessStr);
+            const e = bySess[sessStr];
+            if (!e || !e.courseId) return;
+            out.push({
+              classId: cid, day, session, entry: e, isExternal: false,
+              courseName: courseName(e.courseId),
+              teacherName: e.teacherId ? teacherName(e.teacherId) : '',
+              roomName: e.classroomId ? roomName(e.classroomId) : '',
+              className: className(cid),
+              combinedGroupId: e.combinedGroupId || null,
+              combinedName: e.combinedGroupId ? combName(e.combinedGroupId) : '',
+              isCombined: !!(e.combinedGroupId && (getComb(e.combinedGroupId)?.classIds?.length >= 2))
+            });
+          });
+        });
+      });
+      STATE.data.externalEntries.forEach(ex => {
+        out.push({
+          classId: null, day: ex.day, session: ex.session, entry: ex, isExternal: true,
+          courseName: courseName(ex.courseId),
+          teacherName: teacherName(ex.teacherId),
+          roomName: ex.classroomName || '',
+          className: ex.className,
+          combinedGroupId: null, combinedName: '', isCombined: false
+        });
+      });
+      return out;
+    }
+
+    /* 按 day-session 聚合成卡片（同 combinedGroupId 合并） */
+    function aggregatePreview(items) {
+      const locals = new Map();
+      const externals = [];
+      items.forEach(it => {
+        if (it.isExternal) { externals.push(it); return; }
+        const gk = it.isCombined ? `g:${it.combinedGroupId}` : `c:${it.classId}`;
+        if (!locals.has(gk)) locals.set(gk, { isCombined: it.isCombined, groupId: it.combinedGroupId, items: [] });
+        locals.get(gk).items.push(it);
+      });
+      const out = [];
+      locals.forEach(v => {
+        if (v.isCombined) {
+          const group = getComb(v.groupId);
+          out.push({
+            type: 'combined',
+            groupName: group.name || combName(v.groupId),
+            classNames: (group.classIds || []).map(cid => className(cid)).filter(Boolean),
+            item: v.items[0]
+          });
+        } else {
+          out.push({ type: 'local', item: v.items[0] });
+        }
+      });
+      externals.forEach(e => out.push({ type: 'external', item: e }));
+      return out;
+    }
+
+    function renderCard(it) {
+      const cname = esc(it.item.courseName);
+      const teacher = it.item.teacherName ? `<span class="cmeta">👨‍🏫 ${esc(it.item.teacherName)}</span>` : '';
+      const room = it.item.roomName ? `<span class="cmeta">📍 ${esc(it.item.roomName)}</span>` : '';
+      if (it.type === 'combined') {
+        return `<div class="mini combined">
+      <span class="cname">${cname}<span style="font-size:10px;background:#fbbf24;color:#78350f;padding:1px 5px;border-radius:99px;margin-left:4px;font-weight:700">合班</span></span>
+      ${teacher}${room}
+      <span class="cmeta">👥 ${esc(it.classNames.join('、'))}</span>
+    </div>`;
+      }
+      if (it.type === 'external') {
+        return `<div class="mini" style="background:#fef3c7;border-left-color:#d97706">
+      <span class="cname" style="color:#92400e">${cname}</span>
+      ${teacher}${room}
+      <span class="cmeta">🏫 ${esc(it.item.className)} <span style="color:var(--warning);font-size:9px">外系</span></span>
+    </div>`;
+      }
+      return `<div class="mini">
+    <span class="cname">${cname}</span>
+    ${teacher}${room}
+    <span class="cmeta">🏫 ${esc(it.item.className)}</span>
+  </div>`;
+    }
+
+    function previewGrid(entries, opts) {
+      opts = opts || {};
+      const grid = {};
+      entries.forEach(it => {
+        const k = `${it.day}-${it.session}`;
+        if (!grid[k]) grid[k] = [];
+        grid[k].push(it);
+      });
+
+      let html = '<div class="panel" style="padding:8px;overflow-x:auto"><table class="edit-grid"><thead><tr><th>节次</th>';
+      [1, 2, 3, 4, 5].forEach(d => html += `<th>${DAY_NAMES[d]}</th>`);
+      html += '</tr></thead><tbody>';
+
+      for (let s = 1; s <= 4; s++) {
+        html += `<tr><td>${SESSION_NAMES[s]}</td>`;
+        for (let d = 1; d <= 5; d++) {
+          const cards = aggregatePreview(grid[`${d}-${s}`] || []);
+          html += '<td class="cell has-data">';
+          if (cards.length) {
+            cards.forEach(c => html += renderCard(c));
+          } else {
+            html += `<div class="cell-meta" style="color:#cbd5e1;text-align:center;padding-top:28px">—</div>`;
+          }
+          html += '</td>';
+        }
+        html += '</tr>';
+      }
+      html += '</tbody></table></div>';
+      return html;
+    }
+
+    /* 全系总课表 */
+    function previewAll(grade) {
+      let clsList = STATE.data.classes.slice();
+      if (grade) clsList = clsList.filter(c => String(c.grade) === String(grade));
+      clsList.sort((a, b) => a.id - b.id);
+      if (!clsList.length) return `<div class="empty">没有符合筛选条件的班级</div>`;
+
+      const all = flattenAllEntries().filter(x => !x.isExternal);
+
+      // classId -> day-session -> items
+      const cellMap = {};
+      all.forEach(x => {
+        if (!cellMap[x.classId]) cellMap[x.classId] = {};
+        const k = `${x.day}-${x.session}`;
+        if (!cellMap[x.classId][k]) cellMap[x.classId][k] = [];
+        cellMap[x.classId][k].push(x);
+      });
+
+      const CLS_W = 108, COL_W = 100;
+      const totalCols = 20;
+      const totalW = CLS_W + totalCols * COL_W;
+
+      let html = `<div class="pv-summary">
+    <span><b>${clsList.length}</b> 个班级</span>
+    <span><b>${all.length}</b> 条排课</span>
+    <span>${grade ? `<b>${grade} 级</b>` : '全部年级'}</span>
+  </div>`;
+
+      html += `<div class="pv-all-wrap"><table class="pv-all-table" style="width:${totalW}px;table-layout:fixed">`;
+      html += `<colgroup><col style="width:${CLS_W}px">`;
+      for (let i = 0; i < totalCols; i++) html += `<col style="width:${COL_W}px">`;
+      html += '</colgroup>';
+
+      html += '<thead><tr><th class="corner" rowspan="2">班级</th>';
+      [1, 2, 3, 4, 5].forEach(d => html += `<th colspan="4">${DAY_NAMES[d]}</th>`);
+      html += '</tr><tr>';
+      [1, 2, 3, 4, 5].forEach(() => [1, 2, 3, 4].forEach(s => html += `<th class="sub">${SESSION_NAMES[s]}</th>`));
+      html += '</tr></thead><tbody>';
+
+      clsList.forEach(c => {
+        html += `<tr><td class="cls-cell">${esc(c.name)}</td>`;
+        for (let d = 1; d <= 5; d++) {
+          for (let s = 1; s <= 4; s++) {
+            const items = (cellMap[c.id] || {})[`${d}-${s}`] || [];
+            const cards = aggregatePreview(items);
+            html += '<td>';
+            if (cards.length) {
+              cards.forEach(cd => {
+                const it = cd.item;
+                if (cd.type === 'combined') {
+                  html += `<div class="mini combined">
+                <span class="cname">${esc(it.courseName)}</span>
+                <span class="cmeta">${esc(it.teacherName)} · ${esc(it.roomName)}</span>
+              </div>`;
+                } else {
+                  html += `<div class="mini">
+                <span class="cname">${esc(it.courseName)}</span>
+                <span class="cmeta">${esc(it.teacherName)} · ${esc(it.roomName)}</span>
+              </div>`;
+                }
+              });
+            } else {
+              html += '<div class="cell-empty">·</div>';
+            }
+            html += '</td>';
+          }
+        }
+        html += '</tr>';
+      });
+
+      html += '</tbody></table></div>';
+      return html;
+    }
+
+    function previewTeacher(tid) {
+      if (!tid) return `<div class="empty">请选择教师</div>`;
+      const all = flattenAllEntries().filter(x => x.teacherName === teacherName(tid));
+      if (!all.length) return `<div class="empty">该教师暂无排课</div>`;
+      const sessions = new Set(all.map(x => `${x.day}-${x.session}`));
+      const html = `<div class="pv-summary">
+    <span><b>${teacherName(tid)}</b></span>
+    <span><b>${sessions.size}</b> 节课</span>
+    <span><b>${new Set(all.map(x => x.courseName)).size}</b> 门课</span>
+    <span><b>${new Set(all.map(x => x.className)).size}</b> 个班级</span>
+  </div>`;
+      return html + previewGrid(all);
+    }
+
+    function previewClass(cid) {
+      if (!cid) return `<div class="empty">请选择班级</div>`;
+      const info = getClass(cid);
+      const all = flattenAllEntries().filter(x => !x.isExternal && x.classId === cid);
+      if (!all.length) return `<div class="empty">该班级暂无排课</div>`;
+      const html = `<div class="pv-summary">
+    <span><b>${esc(info.name)}</b>${info.grade ? ' (' + esc(info.grade) + '级)' : ''}</span>
+    <span><b>${all.length}</b> 节课</span>
+    <span><b>${new Set(all.map(x => x.courseName)).size}</b> 门课</span>
+    <span><b>${new Set(all.map(x => x.teacherName)).size}</b> 位教师</span>
+  </div>`;
+      return html + previewGrid(all);
+    }
+
+    function previewClassroom(rid) {
+      if (!rid) return `<div class="empty">请选择教室</div>`;
+      const info = getRoom(rid);
+      const all = flattenAllEntries().filter(x => !x.isExternal && x.entry.classroomId === rid);
+      const grid = {};
+      all.forEach(x => { grid[`${x.day}-${x.session}`] = true; });
+      const used = Object.keys(grid).length;
+      const total = 20;
+      const html = `<div class="pv-summary">
+    <span><b>${esc(info.name)}</b>${info.type ? ' (' + esc(info.type) + ')' : ''}</span>
+    <span>占用 <b>${used}/${total}</b> 时段（<b>${Math.round(used / total * 100)}%</b>）</span>
+    <span><b>${all.length}</b> 条排课</span>
+  </div>`;
+      if (!all.length) {
+        // 教室存在但无排课，仍显示空网格
+        return html + previewGrid([]);
+      }
+      return html + previewGrid(all);
+    }
+    /* ============================================================
+       视图 8：校验报告
+       ============================================================ */
+    function renderValidate() {
+      const report = runValidate();
+      let html = `<div class="view-head"><div class="view-title">校验报告</div>
+    <div class="view-tools"><button class="btn btn-primary" id="recheckBtn">重新校验</button></div></div>
+    <div class="panel">`;
+      if (report.errors.length) {
+        html += `<div class="val-section err"><h3>❌ 错误 <span class="count">${report.errors.length}</span></h3>`;
+        report.errors.forEach(e => html += `<div class="val-item">${e}</div>`);
+        html += `</div>`;
+      } else {
+        html += `<div class="val-section info"><h3>✅ 没有错误</h3></div>`;
+      }
+      if (report.warnings.length) {
+        html += `<div class="val-section warn"><h3>⚠️ 警告 <span class="count">${report.warnings.length}</span></h3>`;
+        report.warnings.forEach(e => html += `<div class="val-item">${e}</div>`);
+        html += `</div>`;
+      }
+      if (report.suggestions.length) {
+        html += `<div class="val-section info"><h3>💡 建议 <span class="count">${report.suggestions.length}</span></h3>`;
+        report.suggestions.forEach(e => html += `<div class="val-item">${e}</div>`);
+        html += `</div>`;
+      }
+      html += `</div>`;
+      $('#main').innerHTML = html;
+      $('#recheckBtn').onclick = renderValidate;
+    }
+
+    function runValidate() {
+      const errors = [], warnings = [], suggestions = [];
+      const d = STATE.data;
+
+      ['teachers', 'courses', 'classes', 'classrooms', 'combinedGroups'].forEach(type => {
+        const seen = new Set();
+        d[type].forEach(x => {
+          if (seen.has(x.id)) errors.push(`<b>${type}</b> 里 ID <b>${x.id}</b> 重复（${esc(x.name || '')}）`);
+          seen.add(x.id);
+        });
+      });
+
+      const tIds = new Set(d.teachers.map(t => t.id));
+      const cIds = new Set(d.courses.map(c => c.id));
+      const clsIds = new Set(d.classes.map(c => c.id));
+      const rIds = new Set(d.classrooms.map(r => r.id));
+      const gIds = new Set(d.combinedGroups.map(g => g.id));
+
+      Object.keys(d.schedule).forEach(cid => {
+        if (!clsIds.has(Number(cid))) errors.push(`schedule 里有班级 <b>#${cid}</b>，但 classes 里没有此班级`);
+        const sched = d.schedule[cid];
+        Object.keys(sched).forEach(day => Object.keys(sched[day]).forEach(sess => {
+          const e = sched[day][sess]; if (!e) return;
+          const slot = `${className(Number(cid))} · ${DAY_NAMES[day]} ${SESSION_NAMES[sess]}`;
+          if (e.courseId && !cIds.has(e.courseId)) errors.push(`${slot} 引用了不存在的课程 #${e.courseId}`);
+          if (e.teacherId && !tIds.has(e.teacherId)) errors.push(`${slot} 引用了不存在的教师 #${e.teacherId}`);
+          if (e.classroomId && !rIds.has(e.classroomId)) errors.push(`${slot} 引用了不存在的教室 #${e.classroomId}`);
+          if (e.combinedGroupId && !gIds.has(e.combinedGroupId)) errors.push(`${slot} 引用了不存在的合班组 #${e.combinedGroupId}`);
+        }));
+      });
+
+      d.externalEntries.forEach((e, i) => {
+        if (!tIds.has(e.teacherId)) errors.push(`外系课 #${i + 1} 引用了不存在的教师 #${e.teacherId}`);
+        if (!cIds.has(e.courseId)) errors.push(`外系课 #${i + 1} 引用了不存在的课程 #${e.courseId}`);
+      });
+
+      d.combinedGroups.forEach(g => {
+        (g.classIds || []).forEach(cid => {
+          if (!clsIds.has(cid)) errors.push(`合班组「${esc(g.name)}」引用了不存在的班级 #${cid}`);
+        });
+        if ((g.classIds || []).length < 2) warnings.push(`合班组「${esc(g.name)}」只有 ${(g.classIds || []).length} 个班级`);
+      });
+
+      const teacherSlot = new Map();
+      Object.keys(d.schedule).forEach(cid => {
+        Object.keys(d.schedule[cid]).forEach(day => Object.keys(d.schedule[cid][day]).forEach(sess => {
+          const e = d.schedule[cid][day][sess];
+          if (!e || !e.teacherId) return;
+          const k = `${e.teacherId}|${day}-${sess}`;
+          if (!teacherSlot.has(k)) teacherSlot.set(k, []);
+          teacherSlot.get(k).push({ classId: Number(cid), entry: e });
+        }));
+      });
+      d.externalEntries.forEach(e => {
+        if (!e.teacherId) return;
+        const k = `${e.teacherId}|${e.day}-${e.session}`;
+        if (!teacherSlot.has(k)) teacherSlot.set(k, []);
+        teacherSlot.get(k).push({ entry: e, isExternal: true, className: e.className });
+      });
+
+      teacherSlot.forEach((list, k) => {
+        if (list.length < 2) return;
+        const groupIds = new Set(list.map(x => x.entry.combinedGroupId).filter(Boolean));
+        if (groupIds.size === 1 && list.length > 1) return;
+        const [tid, slot] = k.split('|');
+        const [day, sess] = slot.split('-').map(Number);
+        const names = list.map(x => x.isExternal ? x.className + '(外)' : className(x.classId));
+        warnings.push(`教师 <b>${esc(teacherName(Number(tid)))}</b> 在 ${DAY_NAMES[day]} ${SESSION_NAMES[sess]} 出现在多个班：${names.map(esc).join('、')}`);
+      });
+
+      const roomSlot = new Map();
+      Object.keys(d.schedule).forEach(cid => {
+        Object.keys(d.schedule[cid]).forEach(day => Object.keys(d.schedule[cid][day]).forEach(sess => {
+          const e = d.schedule[cid][day][sess];
+          if (!e || !e.classroomId) return;
+          const k = `${e.classroomId}|${day}-${sess}`;
+          if (!roomSlot.has(k)) roomSlot.set(k, []);
+          roomSlot.get(k).push({ classId: Number(cid), entry: e });
+        }));
+      });
+      roomSlot.forEach((list, k) => {
+        if (list.length < 2) return;
+        const groupIds = new Set(list.map(x => x.entry.combinedGroupId).filter(Boolean));
+        if (groupIds.size === 1 && list.length > 1) return;
+        const [rid, slot] = k.split('|');
+        const [day, sess] = slot.split('-').map(Number);
+        warnings.push(`教室 <b>${esc(roomName(Number(rid)))}</b> 在 ${DAY_NAMES[day]} ${SESSION_NAMES[sess]} 被多班占用：${list.map(x => className(x.classId)).map(esc).join('、')}`);
+      });
+
+      const usedT = new Set(), usedC = new Set(), usedR = new Set(), usedCls = new Set();
+      Object.keys(d.schedule).forEach(cid => {
+        usedCls.add(Number(cid));
+        Object.keys(d.schedule[cid]).forEach(day => Object.keys(d.schedule[cid][day]).forEach(sess => {
+          const e = d.schedule[cid][day][sess]; if (!e) return;
+          if (e.teacherId) usedT.add(e.teacherId);
+          if (e.courseId) usedC.add(e.courseId);
+          if (e.classroomId) usedR.add(e.classroomId);
+        }));
+      });
+      d.externalEntries.forEach(e => { if (e.teacherId) usedT.add(e.teacherId); if (e.courseId) usedC.add(e.courseId); });
+      d.classes.forEach(c => { if (!usedCls.has(c.id)) suggestions.push(`班级「${esc(c.name)}」没有被任何课表引用`); });
+      d.teachers.forEach(t => { if (!usedT.has(t.id)) suggestions.push(`教师「${esc(t.name)}」没有被任何课表引用`); });
+      d.courses.forEach(c => { if (!usedC.has(c.id)) suggestions.push(`课程「${esc(c.name)}」没有被任何课表引用`); });
+      d.classrooms.forEach(r => { if (!usedR.has(r.id)) suggestions.push(`教室「${esc(r.name)}」没有被任何课表引用`); });
+
+      return { errors, warnings, suggestions };
+    }
+
+    /* ============================================================
+       状态栏
+       ============================================================ */
+    function updateStatusBar() {
+      const d = STATE.data;
+      const entryCount = Object.values(d.schedule).reduce((s, days) =>
+        s + Object.values(days).reduce((ss, sess) => ss + Object.values(sess).filter(e => e && e.courseId).length, 0), 0);
+      $('#statData').textContent =
+        `教师 ${d.teachers.length} · 课程 ${d.courses.length} · 班级 ${d.classes.length} · ` +
+        `教室 ${d.classrooms.length} · 合班组 ${d.combinedGroups.length} · ` +
+        `排课 ${entryCount} · 外系 ${d.externalEntries.length}`;
+      const el = $('#statSave');
+      if (STATE.dirty) { el.textContent = '● 有未保存修改'; el.classList.add('dirty'); }
+      else { el.textContent = '✓ 草稿已保存 ' + new Date().toLocaleTimeString('zh-CN', { hour12: false }); el.classList.remove('dirty'); }
+    }
+
+    /* ============================================================
+       事件绑定
+       ============================================================ */
+    $('#btnLoad').onclick = openLoadDialog;
+    $('#btnExcel').onclick = () => {
+      STATE.view = 'importExcel';
+      $$('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.view === 'importExcel'));
+      renderView();
+    };
+    $('#btnDownload').onclick = downloadJSON;
+    $('#btnCopy').onclick = copyJSON;
+    $('#btnUndo').onclick = undo;
+    $('#btnRedo').onclick = redo;
+    $('#btnSwapMode').onclick = () => {
+      STATE.swapMode = !STATE.swapMode;
+      STATE.selectedCell = null;
+      $('#btnSwapMode').classList.toggle('active', STATE.swapMode);
+      if (STATE.view === 'editClass') renderEditClass();
+    };
+
+    $$('.nav-item').forEach(el => {
+      el.onclick = () => {
+        STATE.view = el.dataset.view;
+        STATE.selectedCell = null;
+        $$('.nav-item').forEach(x => x.classList.toggle('active', x === el));
+        renderView();
+      };
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        if (STATE.selectedCell) { STATE.selectedCell = null; if (STATE.view === 'editClass') renderEditClass(); }
+        else closeModal();
+      }
+      if (e.ctrlKey || e.metaKey) {
+        if (e.key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+        else if ((e.key === 'z' && e.shiftKey) || e.key === 'y') { e.preventDefault(); redo(); }
+        else if (e.key === 's') { e.preventDefault(); downloadJSON(); }
+      }
+    });
+
+    document.addEventListener('paste', e => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      const text = (e.clipboardData || window.clipboardData).getData('text');
+      if (!text || !text.trim().startsWith('{')) return;
+      try {
+        const obj = JSON.parse(text);
+        if (confirm('检测到粘贴内容为 JSON，是否加载？')) loadData(obj);
+      } catch (err) { }
+    });
+
+    /* ============================================================
+       初始化
+       ============================================================ */
+    (function init() {
+      const draft = loadDraft();
+      if (draft && draft.data && (draft.data.teachers?.length || draft.data.classes?.length || Object.keys(draft.data.schedule || {}).length)) {
+        const savedAt = new Date(draft.savedAt).toLocaleString('zh-CN');
+        if (confirm(`检测到上次未完成的编辑草稿（保存于 ${savedAt}）\n\n是否恢复？\n\n「确定」= 恢复草稿\n「取消」= 从空白开始`)) {
+          STATE.data = draft.data;
+          STATE.editClassId = STATE.data.classes[0]?.id || null;
+          STATE.editTeacherId = STATE.data.teachers[0]?.id || null;
+          STATE.editClassroomId = STATE.data.classrooms[0]?.id || null;
+          STATE.dirty = false;
+        }
+      }
+      renderView();
+      updateStatusBar();
+      updateUndoUI();
+    })();
+  </script>
+</body>
+
+</html>
