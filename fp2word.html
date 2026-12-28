@@ -4,11 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PDF/图片 发票转 Word 打印工具 (高清居中版)</title>
-    <!-- 引入 docx 库用于生成 Word -->
+    <title>PDF/图片 发票转 Word 打印工具</title>
     <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
-    <!-- 引入 pdf.js 用于解析 PDF -->
     <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
     <style>
         body {
@@ -40,7 +38,6 @@
             margin-bottom: 20px;
         }
 
-        /* 拖拽区域 */
         #drop-zone {
             border: 3px dashed #3498db;
             border-radius: 8px;
@@ -59,7 +56,6 @@
             color: #2980b9;
         }
 
-        /* 操作栏 */
         .actions {
             display: flex;
             justify-content: space-between;
@@ -117,7 +113,6 @@
             background-color: #bdc3c7;
         }
 
-        /* 图片预览网格 */
         #preview-container {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -134,7 +129,6 @@
             flex-direction: column;
             align-items: center;
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-            position: relative;
         }
 
         .img-wrapper {
@@ -192,7 +186,6 @@
             background-color: #c0392b !important;
         }
 
-        /* 加载提示 */
         #loading {
             display: none;
             text-align: center;
@@ -220,7 +213,11 @@
 
     <div class="container">
         <h1>🧾 发票转 Word 智能打印工具</h1>
-        <div class="desc">支持拖入 <b>PDF 或 图片</b>，自动解析为高清图。严格 <b>A4 横向</b>，无损画质，绝对物理居中。</div>
+        <div class="desc">
+            支持拖入 <b>PDF 或 图片</b>，自动解析为高清图。<br>
+            页面方向自动匹配图片方向：<b>横向发票 → A4 横向</b>，<b>纵向发票 → A4 纵向</b><br>
+            <b>图片保持原始物理尺寸，不缩放</b> · 页面物理居中
+        </div>
         <div id="drop-zone">
             将 PDF 或 发票图片拖拽到此处，或点击选择
             <input type="file" id="file-input" multiple accept="image/*, .pdf" style="display: none;">
@@ -234,14 +231,13 @@
                 <button id="export-btn" disabled>导出 Word 打印文档</button>
             </div>
         </div>
-
     </div>
     <div class="footer-credit">
         <span class="credit-text">© 计算机系-MJT</span>
     </div>
     <script>
-        // 配置 pdf.js 的 worker
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+
         let imagesData = [];
         const dropZone = document.getElementById('drop-zone');
         const fileInput = document.getElementById('file-input');
@@ -250,29 +246,40 @@
         const rotateAllBtn = document.getElementById('rotate-all-btn');
         const statusDiv = document.getElementById('status');
         const loadingDiv = document.getElementById('loading');
+
         dropZone.addEventListener('click', () => fileInput.click());
         dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
         dropZone.addEventListener('dragleave', () => { dropZone.classList.remove('dragover'); });
-        dropZone.addEventListener('drop', (e) => { e.preventDefault(); dropZone.classList.remove('dragover'); handleFiles(e.dataTransfer.files); });
-        fileInput.addEventListener('change', (e) => { handleFiles(e.target.files); fileInput.value = ''; });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+            fileInput.value = '';
+        });
+
         rotateAllBtn.addEventListener('click', () => {
             if (imagesData.length === 0) return;
-            imagesData.forEach(data => { data.rotation = (data.rotation + 90) % 360; });
+            imagesData.forEach(d => { d.rotation = (d.rotation + 90) % 360; });
             renderPreviews();
         });
 
-        // 【核心整合】：处理文件和 PDF 解析
+        // ============================================================
+        //  文件处理
+        // ============================================================
         async function handleFiles(files) {
             const fileList = Array.from(files);
             if (fileList.length === 0) return;
 
             loadingDiv.style.display = 'block';
             loadingDiv.innerText = '正在处理文件...';
-            exportBtn.disabled = true; rotateAllBtn.disabled = true;
+            exportBtn.disabled = true;
+            rotateAllBtn.disabled = true;
 
             for (let i = 0; i < fileList.length; i++) {
                 const file = fileList[i];
-
                 if (file.type === 'application/pdf') {
                     loadingDiv.innerText = `正在解析 PDF (${i + 1}/${fileList.length}): ${file.name}`;
                     await processPDF(file);
@@ -286,7 +293,6 @@
             loadingDiv.style.display = 'none';
         }
 
-        // 处理普通图片文件
         function processImage(file) {
             return new Promise((resolve) => {
                 const reader = new FileReader();
@@ -294,12 +300,12 @@
                     const img = new Image();
                     img.onload = () => {
                         imagesData.push({
-                            id: Date.now() + Math.random().toString(36).substr(2, 9),
+                            id: Date.now() + Math.random().toString(36).slice(2, 11),
                             name: file.name,
                             src: e.target.result,
                             rotation: 0,
-                            width: img.width,
-                            height: img.height
+                            width: img.naturalWidth,
+                            height: img.naturalHeight
                         });
                         resolve();
                     };
@@ -309,121 +315,183 @@
             });
         }
 
-        // 处理 PDF 文件 (提取每一页为高清图片)
         async function processPDF(file) {
             const arrayBuffer = await file.arrayBuffer();
             const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
 
             for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
                 const page = await pdfDoc.getPage(pageNum);
-                // 使用 scale: 3 保证 PDF 提取出来的图片极其清晰（相当于 216 DPI）
-                const viewport = page.getViewport({ scale: 3.0 });
 
+                const baseVp = page.getViewport({ scale: 1.0 });
+                const physWpx = Math.round(baseVp.width * 96 / 72);
+                const physHpx = Math.round(baseVp.height * 96 / 72);
+
+                const renderVp = page.getViewport({ scale: 3.0 });
                 const canvas = document.createElement('canvas');
                 const ctx = canvas.getContext('2d');
-                canvas.width = viewport.width;
-                canvas.height = viewport.height;
+                canvas.width = renderVp.width;
+                canvas.height = renderVp.height;
 
-                // 白底填充
                 ctx.fillStyle = '#ffffff';
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
 
                 await page.render({
                     canvasContext: ctx,
-                    viewport: viewport,
+                    viewport: renderVp,
                     background: '#ffffff'
                 }).promise;
 
-                // 将渲染好的 Canvas 转为高质量 DataURL
                 const dataUrl = canvas.toDataURL('image/jpeg', 0.98);
 
                 imagesData.push({
-                    id: Date.now() + Math.random().toString(36).substr(2, 9),
-                    name: `${file.name.replace('.pdf', '')} - 第${pageNum}页`,
+                    id: Date.now() + Math.random().toString(36).slice(2, 11),
+                    name: `${file.name.replace(/\.pdf$/i, '')} - 第${pageNum}页`,
                     src: dataUrl,
                     rotation: 0,
-                    width: canvas.width,
-                    height: canvas.height
+                    width: physWpx,
+                    height: physHpx
                 });
             }
         }
 
-        // 渲染预览列表
+        // ============================================================
+        //  预览渲染
+        // ============================================================
         function renderPreviews() {
             previewContainer.innerHTML = '';
             imagesData.forEach((data) => {
-                const card = document.createElement('div'); card.className = 'img-card';
-                const wrapper = document.createElement('div'); wrapper.className = 'img-wrapper';
-                const img = document.createElement('img'); img.src = data.src; img.style.transform = `rotate(${data.rotation}deg)`;
+                const card = document.createElement('div');
+                card.className = 'img-card';
+
+                const wrapper = document.createElement('div');
+                wrapper.className = 'img-wrapper';
+
+                const img = document.createElement('img');
+                img.src = data.src;
+                img.style.transform = `rotate(${data.rotation}deg)`;
                 wrapper.appendChild(img);
-                const nameDiv = document.createElement('div'); nameDiv.className = 'img-name'; nameDiv.innerText = data.name || '图片';
+
+                const nameDiv = document.createElement('div');
+                nameDiv.className = 'img-name';
+                nameDiv.innerText = data.name || '图片';
                 nameDiv.title = data.name;
-                const controls = document.createElement('div'); controls.className = 'card-controls';
-                const rotateBtn = document.createElement('button'); rotateBtn.innerText = '↻ 旋转';
-                rotateBtn.onclick = () => { data.rotation = (data.rotation + 90) % 360; renderPreviews(); };
-                const deleteBtn = document.createElement('button'); deleteBtn.className = 'delete-btn'; deleteBtn.innerText = '✕ 删除';
-                deleteBtn.onclick = () => { imagesData = imagesData.filter(item => item.id !== data.id); renderPreviews(); };
-                controls.appendChild(rotateBtn); controls.appendChild(deleteBtn);
+
+                const controls = document.createElement('div');
+                controls.className = 'card-controls';
+
+                const rotateBtn = document.createElement('button');
+                rotateBtn.innerText = '↻ 旋转';
+                rotateBtn.onclick = () => {
+                    data.rotation = (data.rotation + 90) % 360;
+                    renderPreviews();
+                };
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'delete-btn';
+                deleteBtn.innerText = '✕ 删除';
+                deleteBtn.onclick = () => {
+                    imagesData = imagesData.filter(item => item.id !== data.id);
+                    renderPreviews();
+                };
+
+                controls.appendChild(rotateBtn);
+                controls.appendChild(deleteBtn);
+
                 card.appendChild(wrapper);
                 card.appendChild(nameDiv);
                 card.appendChild(controls);
                 previewContainer.appendChild(card);
             });
+
             statusDiv.innerText = `共 ${imagesData.length} 张发票`;
             exportBtn.disabled = imagesData.length === 0;
             rotateAllBtn.disabled = imagesData.length === 0;
         }
-        // 导出 Word 逻辑 (完美高清居中引擎)
+
+        // ============================================================
+        //  导出 Word
+        //  ★ 页面方向随图片方向自适应：
+        //    横向图片 (宽>高) → 页面横向 A4 (LANDSCAPE)
+        //    纵向图片 (高>宽) → 页面纵向 A4 (PORTRAIT)
+        //  ★ 图片始终使用原始物理尺寸，不做任何缩放
+        // ============================================================
         exportBtn.addEventListener('click', async () => {
             if (imagesData.length === 0) return;
+
             loadingDiv.style.display = 'block';
             loadingDiv.innerText = '正在生成 Word 文档，请稍候...';
-            exportBtn.disabled = true; rotateAllBtn.disabled = true;
+            exportBtn.disabled = true;
+            rotateAllBtn.disabled = true;
+
             try {
                 const {
                     Document, Packer, Paragraph, ImageRun, SectionType,
-                    PageOrientation, HorizontalPositionRelativeFrom, HorizontalPositionAlign,
-                    VerticalPositionRelativeFrom, VerticalPositionAlign, TextWrappingType
+                    PageOrientation,
+                    HorizontalPositionRelativeFrom, HorizontalPositionAlign,
+                    VerticalPositionRelativeFrom, VerticalPositionAlign,
+                    TextWrappingType
                 } = docx;
+
+                // A4 标准物理尺寸 (twips)
+                // A4 长边 = 297mm = 16838 twips
+                // A4 短边 = 210mm = 11906 twips
+                const A4_LONG_TWIPS = 16838;
+                const A4_SHORT_TWIPS = 11906;
+
                 const sections = [];
-                // A4 横向物理尺寸 (Twips)
-                const A4_W_TWIPS = 16838;
-                const A4_H_TWIPS = 11906;
-                const MARGIN = 567; // 上下左右预留 1cm 边距防裁切
-                // 计算内部可用区域的像素尺寸
-                const availWTwips = A4_W_TWIPS - (MARGIN * 2);
-                const availHTwips = A4_H_TWIPS - (MARGIN * 2);
-                const MAX_W_PX = Math.floor(availWTwips / 15); // 约 1046
-                const MAX_H_PX = Math.floor(availHTwips / 15); // 约 718
+
                 for (let i = 0; i < imagesData.length; i++) {
                     const data = imagesData[i];
-                    // 仅做旋转，不拼接底板，原图数据直接插入
-                    const { buffer, rotatedW, rotatedH } = await rotateImageOnly(data);
-                    // 等比缩放
-                    const scale = Math.min(MAX_W_PX / rotatedW, MAX_H_PX / rotatedH);
-                    const finalW = Math.round(rotatedW * scale);
-                    const finalH = Math.round(rotatedH * scale);
+
+                    // 旋转后的原始物理尺寸（Word px）
+                    const sideways = (data.rotation === 90 || data.rotation === 270);
+                    const origW = sideways ? data.height : data.width;
+                    const origH = sideways ? data.width : data.height;
+
+                    // 判断图片方向：宽 > 高 → 横向；否则纵向
+                    const isLandscape = origW > origH;
+
+                    // 根据图片方向决定页面尺寸与方向
+                    // 注意：docx 库对 LANDSCAPE 会自动交换 width/height，
+                    // 因此横向页面需要传入“纵向”数值，最终输出才是横向 A4。
+                    let pageSize;
+                    if (isLandscape) {
+                        // 目标：A4 横向（宽 16838，高 11906）
+                        pageSize = {
+                            width: A4_SHORT_TWIPS,   // 11906（库会交换）
+                            height: A4_LONG_TWIPS,   // 16838（库会交换）
+                            orientation: PageOrientation.LANDSCAPE
+                        };
+                    } else {
+                        // 目标：A4 纵向（宽 11906，高 16838）
+                        pageSize = {
+                            width: A4_SHORT_TWIPS,   // 11906
+                            height: A4_LONG_TWIPS,   // 16838
+                            orientation: PageOrientation.PORTRAIT
+                        };
+                    }
+
+                    const { buffer, type } = await extractImageBuffer(data);
+
                     sections.push({
                         properties: {
-                            type: i === 0 ? undefined : SectionType.NEXT_PAGE, // 强制换页
+                            type: i === 0 ? undefined : SectionType.NEXT_PAGE,
                             page: {
-                                size: {
-                                    width: A4_W_TWIPS,
-                                    height: A4_H_TWIPS,
-                                    orientation: PageOrientation.LANDSCAPE // 强制横向
-                                },
-                                margin: { top: MARGIN, right: MARGIN, bottom: MARGIN, left: MARGIN }
+                                size: pageSize,
+                                // 边距 0，防止原始尺寸发票被裁切
+                                margin: { top: 0, right: 0, bottom: 0, left: 0 }
                             }
                         },
                         children: [
                             new Paragraph({
-                                // 使用浮动图片锚定页面中心
                                 children: [
                                     new ImageRun({
                                         data: buffer,
+                                        type: type,
                                         transformation: {
-                                            width: finalW,
-                                            height: finalH
+                                            // ★ 原始物理尺寸，不缩放
+                                            width: origW,
+                                            height: origH
                                         },
                                         floating: {
                                             horizontalPosition: {
@@ -444,70 +512,93 @@
                         ]
                     });
                 }
-                const doc = new Document({ sections: sections });
+
+                const doc = new Document({ sections });
                 const blob = await Packer.toBlob(doc);
                 saveAs(blob, `发票打印_${new Date().getTime()}.docx`);
+
             } catch (error) {
                 console.error(error);
-                alert('生成 Word 时出错，请检查控制台日志。');
+                alert('生成 Word 时出错，请查看控制台日志。');
             } finally {
                 loadingDiv.style.display = 'none';
-                exportBtn.disabled = false; rotateAllBtn.disabled = false;
+                exportBtn.disabled = false;
+                rotateAllBtn.disabled = false;
             }
         });
 
-        // 旋转图片逻辑
-        function rotateImageOnly(data) {
+        // ============================================================
+        //  辅助：dataURL → Uint8Array
+        // ============================================================
+        function dataUrlToUint8Array(dataUrl) {
+            const idx = dataUrl.indexOf(',');
+            const base64 = dataUrl.slice(idx + 1);
+            const binary = atob(base64);
+            const len = binary.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return bytes;
+        }
+
+        function getTypeFromDataUrl(dataUrl) {
+            const m = /^data:image\/([a-z0-9+.-]+)/i.exec(dataUrl);
+            if (!m) return 'jpg';
+            const t = m[1].toLowerCase();
+            if (t === 'png') return 'png';
+            if (t === 'gif') return 'gif';
+            if (t === 'bmp') return 'bmp';
+            return 'jpg';
+        }
+
+        // ============================================================
+        //  辅助：提取图片二进制
+        //  - 未旋转：直接取原始字节（零画质损失）
+        //  - 旋转：Canvas 重绘，输出高质量 JPEG
+        // ============================================================
+        function extractImageBuffer(data) {
             return new Promise((resolve, reject) => {
+                if (data.rotation === 0) {
+                    resolve({
+                        buffer: dataUrlToUint8Array(data.src),
+                        type: getTypeFromDataUrl(data.src)
+                    });
+                    return;
+                }
+
                 const img = new Image();
                 img.onload = () => {
-                    if (data.rotation === 0) {
-                        // 没旋转直接提取原图 Base64 转 ArrayBuffer，零画质损失
-                        const reader = new FileReader();
-                        reader.onload = () => {
-                            resolve({
-                                buffer: new Uint8Array(reader.result),
-                                rotatedW: img.width,
-                                rotatedH: img.height
-                            });
-                        };
-                        fetch(data.src).then(res => res.blob()).then(blob => {
-                            reader.readAsArrayBuffer(blob);
-                        });
-                        return;
-                    }
-
-                    // 需要旋转时走 Canvas
                     const canvas = document.createElement('canvas');
                     const ctx = canvas.getContext('2d');
-                    const isRotatedSideways = data.rotation === 90 || data.rotation === 270;
+                    const sideways = (data.rotation === 90 || data.rotation === 270);
 
-                    const w = isRotatedSideways ? img.height : img.width;
-                    const h = isRotatedSideways ? img.width : img.height;
+                    const w = sideways ? img.naturalHeight : img.naturalWidth;
+                    const h = sideways ? img.naturalWidth : img.naturalHeight;
 
                     canvas.width = w;
                     canvas.height = h;
 
-                    ctx.fillStyle = "#FFFFFF";
+                    ctx.fillStyle = '#FFFFFF';
                     ctx.fillRect(0, 0, w, h);
 
                     ctx.translate(w / 2, h / 2);
                     ctx.rotate(data.rotation * Math.PI / 180);
-                    ctx.drawImage(img, -img.width / 2, -img.height / 2);
+                    ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
 
                     canvas.toBlob((blob) => {
                         const reader = new FileReader();
                         reader.onload = () => {
                             resolve({
                                 buffer: new Uint8Array(reader.result),
-                                rotatedW: w,
-                                rotatedH: h
+                                type: 'jpg'
                             });
                         };
+                        reader.onerror = () => reject(new Error('读取旋转结果失败'));
                         reader.readAsArrayBuffer(blob);
-                    }, 'image/jpeg', 0.98); // 0.98 高保真
+                    }, 'image/jpeg', 0.98);
                 };
-                img.onerror = () => reject(new Error("图片加载失败"));
+                img.onerror = () => reject(new Error('图片加载失败'));
                 img.src = data.src;
             });
         }
