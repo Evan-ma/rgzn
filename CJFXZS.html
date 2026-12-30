@@ -2007,7 +2007,7 @@
                         // 兼容原逻辑：空成绩也按 0 处理并备注缺考，但平时成绩不改为 1
                         examDisplay = 0;
                         remark = '缺考';
-                        dailyDisplay = hasDaily ? r.平时成绩 : '0';
+                        dailyDisplay = hasDaily ? r.平时成绩 : '1';
                     } else {
                         examDisplay = r.考试成绩;
                         dailyDisplay = hasDaily ? r.平时成绩 : '0';
