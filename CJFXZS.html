@@ -810,7 +810,8 @@
                     若考试成绩为“缺考”，导出时自动转为 <strong>0</strong> 并在备注中标注“缺考”。
                 </div>
                 <div class="subtitle">
-                    <strong>缺考的 请将期末成绩置空;   </strong> <strong>   缓考的 请将期末成绩置为0</strong>
+                    <strong>缺考的同学</strong>请将期末成绩置空;
+                    <strong>缓考的同学</strong>请将期末成绩置为0
                 </div>
 
                 <!-- 配置区 -->
@@ -1702,23 +1703,48 @@
                 if (!isNaN(num) && isFinite(num)) return num;
                 return null;
             }
+            function isAbsentScore(val) {
+                return String(val ?? '').trim() === '缺考';
+            }
 
+            // 查找第一列（A列）为“序号”的表头行索引
+            function findHeaderRowIndex(data2d) {
+                for (let r = 0; r < data2d.length; r++) {
+                    const row = data2d[r] || [];
+                    const firstCell = String(row[0] ?? '').trim();
+                    if (firstCell === '序号' || firstCell.includes('序号')) {
+                        return r;
+                    }
+                }
+                return -1;
+            }
             function isValidSid(sid) {
                 const s = String(sid).trim();
                 if (!s || s === '缺考' || s === '—' || s === '-' || s === '未考') return false;
                 return /^[A-Za-z0-9]{8,20}$/.test(s);
             }
 
+            // 核心修改：不依赖数组长度，直接检查索引是否存在
             function extractFromArray(data2d) {
-                if (!data2d || data2d.length < 6) return [];
+                if (!data2d || data2d.length < 2) return [];
+
+                const headerRow = findHeaderRowIndex(data2d);
+                const dataStart = headerRow !== -1 ? headerRow + 1 : 5; // 找不到则回退原逻辑
+
                 const results = [];
-                for (let r = 5; r < data2d.length; r++) {
+
+                for (let r = dataStart; r < data2d.length; r++) {
                     const row = data2d[r] || [];
+
                     // 左栏：B(1)学号, C(2)姓名, D(3)平时, E(4)期末
-                    const leftSid = (row[1] !== undefined && row[1] !== '') ? String(row[1]).trim() : '';
+                    const leftSid = (row[1] !== undefined && row[1] !== '')
+                        ? String(row[1]).trim()
+                        : '';
                     const leftName = (row[2] !== undefined) ? String(row[2]).trim() : '';
                     const leftDaily = (row[3] !== undefined) ? parseScore(row[3]) : null;
+                    const leftExamRaw = row[4];
                     const leftExam = (row[4] !== undefined) ? parseScore(row[4]) : null;
+                    const leftAbsent = isAbsentScore(leftExamRaw);
 
                     if (leftSid && isValidSid(leftSid)) {
                         results.push({
@@ -1726,14 +1752,19 @@
                             学生姓名: leftName || '未知',
                             平时成绩: leftDaily,
                             考试成绩: leftExam,
+                            考试缺考: leftAbsent,
                         });
                     }
 
-                    // 右栏：I(1)学号, J(8)姓名, K(9)平时, L(10)期末
-                    const rightSid = (row[7] !== undefined && row[7] !== '') ? String(row[7]).trim() : '';
+                    // 右栏：H(7)学号, I(8)姓名, J(9)平时, K(10)期末
+                    const rightSid = (row[7] !== undefined && row[7] !== '')
+                        ? String(row[7]).trim()
+                        : '';
                     const rightName = (row[8] !== undefined) ? String(row[8]).trim() : '';
                     const rightDaily = (row[9] !== undefined) ? parseScore(row[9]) : null;
+                    const rightExamRaw = row[10];
                     const rightExam = (row[10] !== undefined) ? parseScore(row[10]) : null;
+                    const rightAbsent = isAbsentScore(rightExamRaw);
 
                     if (rightSid && isValidSid(rightSid)) {
                         results.push({
@@ -1741,11 +1772,14 @@
                             学生姓名: rightName || '未知',
                             平时成绩: rightDaily,
                             考试成绩: rightExam,
+                            考试缺考: rightAbsent,
                         });
                     }
                 }
+
                 return results;
             }
+
 
             function deduplicate(records) {
                 const seen = new Set();
@@ -1902,13 +1936,17 @@
                     const sid = cols[sidIdx] || '';
                     const name = cols[nameIdx] || '';
                     if (!sid || !isValidSid(sid)) continue;
-                    const daily = parseScore(cols[dailyIdx] || '');
-                    const exam = parseScore(cols[examIdx] || '');
+                    const dailyRaw = cols[dailyIdx] || '';
+                    const examRaw = cols[examIdx] || '';
+                    const daily = parseScore(dailyRaw);
+                    const exam = parseScore(examRaw);
+
                     records.push({
                         学号: sid,
                         学生姓名: name || '未知',
                         平时成绩: daily,
                         考试成绩: exam,
+                        考试缺考: isAbsentScore(examRaw),
                     });
                 }
 
@@ -1947,13 +1985,34 @@
                 const name = courseName || '';
 
                 return records.map(r => {
+                    const hasDaily =
+                        r.平时成绩 !== null &&
+                        r.平时成绩 !== undefined &&
+                        String(r.平时成绩).trim() !== '';
+
+                    const isAbsent = r.考试缺考 === true;
+
                     let examDisplay = r.考试成绩;
+                    let dailyDisplay;
                     let remark = '';
-                    if (r.考试成绩 === null || r.考试成绩 === undefined) {
+
+                    if (isAbsent) {
+                        // 考试成绩为“缺考”
                         examDisplay = 0;
                         remark = '缺考';
+
+                        // 有平时成绩则保留；没有则平时成绩改为 1
+                        dailyDisplay = hasDaily ? r.平时成绩 : 1;
+                    } else if (r.考试成绩 === null || r.考试成绩 === undefined) {
+                        // 兼容原逻辑：空成绩也按 0 处理并备注缺考，但平时成绩不改为 1
+                        examDisplay = 0;
+                        remark = '缺考';
+                        dailyDisplay = hasDaily ? r.平时成绩 : '0';
+                    } else {
+                        examDisplay = r.考试成绩;
+                        dailyDisplay = hasDaily ? r.平时成绩 : '0';
                     }
-                    const dailyDisplay = (r.平时成绩 !== null && r.平时成绩 !== undefined) ? r.平时成绩 : '0';
+
                     return {
                         学号: r.学号,
                         学生姓名: r.学生姓名,
