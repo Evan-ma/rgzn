@@ -6,10 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>成绩工具</title>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <!--  全局基础 & 标签栏  -->
     <style>
-        /* =========================================================
-           全局基础 & 标签栏
-           ========================================================= */
         html,
         body {
             margin: 0;
@@ -66,10 +64,9 @@
         .tab-panel.active {
             display: block;
         }
-
-        /* =========================================================
-           工具一：成绩分析助手 v4.3（全部样式加 .tool-analysis 前缀）
-           ========================================================= */
+    </style>
+    <!--  工具一：成绩分析助手 v4.3（全部样式加 .tool-analysis 前缀）  -->
+    <style>
         .tool-analysis {
             font-family: Helvetica, Arial, sans-serif;
             background-color: #f5f5f5;
@@ -92,7 +89,7 @@
 
         .tool-analysis textarea {
             width: 100%;
-            min-height: 230px;
+            min-height: 200px;
             padding: 10px;
             border: 1px solid #dcdfe6;
             border-radius: 4px;
@@ -269,10 +266,9 @@
                 margin-left: 20px;
             }
         }
-
-        /* =========================================================
-           工具二：成绩导入文件生成器（全部样式加 .tool-import 前缀）
-           ========================================================= */
+    </style>
+    <!--  工具二：成绩导入文件生成器（全部样式加 .tool-import 前缀）  -->
+    <style>
         .tool-import * {
             margin: 0;
             padding: 0;
@@ -330,6 +326,61 @@
             line-height: 1.6;
         }
 
+        /* ---- 提示卡片 ---- */
+        .tool-import .notice-box {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px 16px;
+            margin-bottom: 12px;
+            border-radius: 10px;
+            border-left: 4px solid;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .tool-import .notice-box:last-of-type {
+            margin-bottom: 28px;
+        }
+
+        .tool-import .notice-icon {
+            flex-shrink: 0;
+            font-size: 16px;
+            line-height: 1.7;
+        }
+
+        .tool-import .notice-body strong {
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        /* 功能说明：蓝色 */
+        .tool-import .notice-info {
+            background: #f1f6ff;
+            border-left-color: #3b82f6;
+            color: #1e3a8a;
+        }
+
+        /* 填写规则：橙色告警 */
+        .tool-import .notice-warn {
+            background: #fff7ed;
+            border-left-color: #f59e0b;
+            color: #7c2d12;
+        }
+
+        /* 关键词小标签 */
+        .tool-import .notice-tag {
+            display: inline-block;
+            margin: 0 4px 0 2px;
+            padding: 1px 8px;
+            border-radius: 6px;
+            background: #fed7aa;
+            color: #9a3412;
+            font-size: 12px;
+            font-weight: 600;
+            vertical-align: 1px;
+        }
+
         .tool-import .row {
             display: flex;
             flex-wrap: wrap;
@@ -378,7 +429,7 @@
         .tool-import .upload-area {
             border: 2px dashed #d1d9e6;
             border-radius: 16px;
-            padding: 36px 20px 30px;
+            padding: 3px 20px 3px;
             text-align: center;
             background: #fafcff;
             transition: 0.25s;
@@ -452,7 +503,7 @@
 
         .tool-import textarea {
             width: 100%;
-            min-height: 120px;
+            min-height: 130px;
             padding: 14px 16px;
             border: 1.5px solid #e2e8f0;
             border-radius: 12px;
@@ -805,13 +856,18 @@
                     📊 成绩导入文件生成器
                     <small>教务系统 · 一键转换</small>
                 </h1>
-                <div class="subtitle">
-                    上传 <strong>期末考试成绩登记表</strong>（或粘贴内容），自动提取学号、姓名、平时成绩、考试成绩。
-                    若考试成绩为“缺考”，导出时自动转为 <strong>0</strong> 并在备注中标注“缺考”。
+                <div class="notice-box notice-info">
+                    <div class="notice-body">
+                        📌上传 <strong>期末考试成绩登记表</strong>（或粘贴内容），自动提取
+                        <strong>学号、姓名、平时成绩、考试成绩</strong>。
+                    </div>
                 </div>
-                <div class="subtitle">
-                    <strong>缺考的同学</strong>请将期末成绩置空;
-                    <strong>缓考的同学</strong>请将期末成绩置为0
+
+                <div class="notice-box notice-warn">
+                    <div class="notice-body">
+                        <span class="notice-tag">缺考</span>期末成绩请<strong>置空</strong>；
+                        <span class="notice-tag">缓考</span>期末成绩请<strong>置为 0</strong>。
+                    </div>
                 </div>
 
                 <!-- 配置区 -->
@@ -848,9 +904,11 @@
                 <div class="divider">或 粘贴成绩单内容</div>
 
                 <!-- 粘贴区 -->
-                <textarea id="pasteText"
-                    placeholder="从 Excel 复制表格内容后粘贴到这里&#10;（支持制表符分隔的文本，系统会自动解析学号、姓名、平时成绩、考试成绩）"></textarea>
-
+                <textarea id="pasteText" placeholder="从 Excel 复制表格内容后粘贴到这里（支持制表符分隔的文本，自动解析学号、姓名、平时成绩、考试成绩）示例：
+序号	学号	姓名	考勤作业测验（30%）	期末   (70%)	综合          成绩
+1	25140471976	高林阳	0		0 
+2	25140471977	耿义晟	80	47	57 
+3	25140471978	郭家靓	68		20"></textarea>
                 <!-- 状态 & 工具条 -->
                 <div class="toolbar">
                     <div class="info">
@@ -895,7 +953,7 @@
                 </div>
             </div>
             <div class="footer-credit">
-                <span class="credit-text">© 计算机系-XD</span>
+                <span class="credit-text">© 人工智能-XD</span>
             </div>
         </div>
     </section>
